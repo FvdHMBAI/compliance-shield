@@ -64,7 +64,7 @@ FORMATE = [
 ANREDE_MUSTER = re.compile(
     r"(?i)\b(?:monsieur|madame|mademoiselle|mme|mlle|mr?\.?|cher|ch[eè]re|"
     r"docteur|dr\.?|professeur|prof\.?|ma[iî]tre|me\.?)\s+"
-    r"(?:(?:le|la|de|du|des|d')\s+)*"
+    r"(?:(?:le|la|de|du|des)\s+|d')*"
     r"([A-ZÀ-Ÿ][a-zà-ÿ]{2,}(?:-[A-ZÀ-Ÿ][a-zà-ÿ]+)*)")
 ANREDE_AUSNAHMEN = {"monsieur", "madame", "mademoiselle", "client", "cliente", "monde", "lecteur"}
 

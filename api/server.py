@@ -23,11 +23,14 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "engine"))
 from klassifikation import pruefe
-from laender import de, fr
+from laender import de, fr, nl, es, it
 
 LAENDER_MODULE = {
     "de": de,
     "fr": fr,
+    "nl": nl,
+    "es": es,
+    "it": it,
 }
 
 app = FastAPI(
