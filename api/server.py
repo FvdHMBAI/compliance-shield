@@ -21,6 +21,9 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(__file__))
+from db import init_db, get_key, create_key, deactivate_key
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "engine"))
 from klassifikation import pruefe
 from laender import de, fr, nl, es, it, pl, at, be, pt, se
@@ -53,10 +56,8 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
-API_KEYS = {
-    "dsgvo_test_key_001": {"kunde": "internal-test", "limit": 10000},
-    "dsgvo_demo_key_readonly": {"kunde": "demo", "limit": 100},
-}
+DB_PATH = os.environ.get("SHIELD_DB_PATH", "/data/shield.db")
+db_conn = init_db(DB_PATH)
 
 AUDIT_LOG = "/var/log/dsgvo-shield-audit.log"
 nutzung = {}
@@ -80,12 +81,12 @@ class KlassifikationsAntwort(BaseModel):
 def _pruefe_key(auth: str | None) -> dict:
     if not auth or not auth.startswith("Bearer "):
         raise HTTPException(401, "Kein API-Key. Header: Authorization: Bearer <key>")
-    key = auth.removeprefix("Bearer ").strip()
-    if key not in API_KEYS:
-        raise HTTPException(403, "Ungueltiger API-Key")
-    kunde = API_KEYS[key]
+    key_str = auth.removeprefix("Bearer ").strip()
+    kunde = get_key(db_conn, key_str)
+    if not kunde:
+        raise HTTPException(403, "Ungültiger oder deaktivierter API-Key")
     heute = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    zaehler_key = f"{key}:{heute}"
+    zaehler_key = f"{key_str}:{heute}"
     nutzung[zaehler_key] = nutzung.get(zaehler_key, 0) + 1
     if nutzung[zaehler_key] > kunde["limit"]:
         raise HTTPException(429, f"Tageslimit erreicht ({kunde['limit']} Klassifikationen)")
@@ -165,8 +166,7 @@ async def health():
 async def stats(authorization: str | None = Header(default=None)):
     kunde = _pruefe_key(authorization)
     heute = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    key = [k for k, v in API_KEYS.items() if v["kunde"] == kunde["kunde"]][0]
-    zaehler_key = f"{key}:{heute}"
+    zaehler_key = f"{kunde['key']}:{heute}"
     return {
         "kunde": kunde["kunde"],
         "heute": nutzung.get(zaehler_key, 0),
