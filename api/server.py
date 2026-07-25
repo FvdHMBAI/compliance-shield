@@ -176,11 +176,17 @@ async def stats(authorization: str | None = Header(default=None)):
 
 
 _LANDING_HTML = (Path(__file__).parent / "landing.html").read_text(encoding="utf-8")
+_DATENSCHUTZ_HTML = (Path(__file__).parent / "datenschutz.html").read_text(encoding="utf-8")
 
 
 @app.get("/", response_class=HTMLResponse)
 async def landing():
     return _LANDING_HTML
+
+
+@app.get("/datenschutz", response_class=HTMLResponse)
+async def datenschutz():
+    return _DATENSCHUTZ_HTML
 
 
 class KeyAnfrage(BaseModel):
