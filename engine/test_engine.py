@@ -65,8 +65,8 @@ total += suite("Deutschland", [
     ("DE22", "Personalausweis-Nr: T220001293", de, "SICHER", "AUSWEISNUMMER"),
     ("DE23", "Empfaenger: Weber, Christine", de, "SICHER", "PERSON_FELD"),
     ("DE24", "Geburtstag: 31/12/1999", de, "SICHER", "GEBURTSDATUM"),
-    ("DE25", "Hallo Herr Meier", de, "PRUEFEN", "NAME_VERMUTET"),
-    ("DE26", "Guten Tag Frau Schneider", de, "PRUEFEN", "NAME_VERMUTET"),
+    ("DE25", "Hallo Herr Meier", de, "SICHER", "PERSON_ANREDE"),
+    ("DE26", "Guten Tag Frau Schneider", de, "SICHER", "PERSON_ANREDE"),
     ("DE27", "npm install webpack vite react", de, "FREI"),
     ("DE28", "git commit -m 'fix auth bug'", de, "FREI"),
     ("DE29", "ERROR: ENOENT /var/log/app.log", de, "FREI"),
@@ -506,10 +506,10 @@ total += suite("Echte Szenarien", [
 # ── HTML-Entity-Normalisierung ───────────────────────────────────────────────
 total += suite("HTML-Entity", [
     ("HE01", "Name: M&#252;ller, Hans", de, "SICHER", "PERSON_FELD"),
-    ("HE02", "Sehr geehrter Herr M&#252;ller", de, "PRUEFEN", "NAME_VERMUTET"),
+    ("HE02", "Sehr geehrter Herr M&#252;ller", de, "SICHER", "PERSON_ANREDE"),
     ("HE03", "Name: Sch&ouml;nberg, Luise", de, "SICHER", "PERSON_FELD"),
     ("HE04", "Mozartstra&szlig;e 42, Berlin", de, "PRUEFEN", "ANSCHRIFT_VERMUTET"),
-    ("HE05", "Hallo Frau Gr&uuml;newald", de, "PRUEFEN", "NAME_VERMUTET"),
+    ("HE05", "Hallo Frau Gr&uuml;newald", de, "SICHER", "PERSON_ANREDE"),
     ("HE06", "Nom: Ren&eacute; Bont", fr, "SICHER", "PERSON_FELD"),
     ("HE07", "Se&ntilde;or Garc&iacute;a tiene cita", es, "FREI"),
     ("HE08", "&#60;script&#62;alert('xss')&#60;/script&#62;", de, "FREI"),

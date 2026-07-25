@@ -65,6 +65,7 @@ FORMATE = [
 ANREDE_MUSTER = re.compile(
     r"(?i)\b(?:herr|frau|hr\.|fr\.|sehr geehrte[rs]?|liebe[rs]?|hallo|guten tag|"
     r"dr\.|prof\.|ansprechpartner(?:in)?|z\.?\s?hd\.?)\s+"
+    r"(?:(?:herr|frau|hr\.|fr\.)\s+)?"
     r"(?:(?:dr|prof)\.\s+)?"
     r"([A-ZÄÖÜ][a-zäöüß]{2,}(?:-[A-ZÄÖÜ][a-zäöüß]+)*)")
 ANREDE_AUSNAHMEN = {"herr", "frau", "damen", "herren", "kunde", "kundin", "welt", "leser", "team"}
