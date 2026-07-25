@@ -382,6 +382,54 @@
   .response-box.show { display: block; }
   .response-box p { color: var(--green); font-size: 0.9rem; }
 
+  /* Pricing */
+  .pricing-card {
+    background: var(--ground);
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    padding: 2rem 2.5rem;
+    max-width: 380px;
+  }
+  .pricing-header { margin-bottom: 1.5rem; }
+  .pricing-header h3 {
+    font-family: var(--display);
+    font-size: 1.3rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.5rem;
+  }
+  .pricing-price { display: flex; align-items: baseline; gap: 0.2rem; }
+  .pricing-amount { font-family: var(--display); font-size: 3rem; font-weight: 700; line-height: 1; }
+  .pricing-currency { font-size: 1.2rem; font-weight: 600; color: var(--ink-dim); }
+  .pricing-period { font-size: 0.9rem; color: var(--ink-faint); margin-left: 0.2rem; }
+  .pricing-features {
+    list-style: none; margin: 0 0 1.5rem; padding: 0;
+  }
+  .pricing-features li {
+    padding: 0.4rem 0;
+    font-size: 0.9rem;
+    color: var(--ink-dim);
+    border-bottom: 1px solid rgba(45,42,38,0.06);
+  }
+  .pricing-features li::before {
+    content: '\2713';
+    color: var(--green);
+    font-weight: 700;
+    margin-right: 0.6rem;
+  }
+  .btn-checkout {
+    width: 100%;
+    padding: 0.8rem;
+    font-size: 1rem;
+    text-align: center;
+  }
+  .pricing-note {
+    font-size: 0.75rem;
+    color: var(--ink-faint);
+    text-align: center;
+    margin-top: 0.8rem;
+  }
+
   /* CTA */
   .cta-section { text-align: center; }
   .cta-section .sec-title { margin-left: auto; margin-right: auto; }
@@ -419,7 +467,7 @@
       <a href="#klassifikation">Stufen</a>
       <a href="#laender">Länder</a>
       <a href="#api">API</a>
-      <a href="#key" class="nav-cta">API-Key</a>
+      <a href="#pricing" class="nav-cta">Pricing</a>
     </div>
   </div>
 </nav>
@@ -611,40 +659,25 @@ curl -X POST https://shield.promptandbuild.de/v1/classify \
   </div>
 </section>
 
-<section id="key">
+<section id="pricing">
   <div class="wrap">
-    <div class="sec-eyebrow">Zugang</div>
-    <h2 class="sec-title">API-Key anfordern</h2>
-    <p class="sec-desc">Kostenloser Test-Key für Evaluation. Produktions-Keys auf Anfrage.</p>
-    <div class="form-card">
-      <form id="keyForm" onsubmit="return submitForm(event)">
-        <div>
-          <label for="name">Name / Unternehmen</label>
-          <input type="text" id="name" required placeholder="Ihr Name oder Unternehmen">
-        </div>
-        <div>
-          <label for="email">E-Mail</label>
-          <input type="email" id="email" required placeholder="ihre@email.de">
-        </div>
-        <div>
-          <label for="usecase">Anwendungsfall</label>
-          <select id="usecase">
-            <option value="ci-cd">CI/CD Pipeline (KI-Agenten)</option>
-            <option value="compliance">Compliance-Nachweis</option>
-            <option value="integration">Tool-Integration</option>
-            <option value="test">Evaluation / Test</option>
-            <option value="other">Sonstiges</option>
-          </select>
-        </div>
-        <div>
-          <label for="details">Kurze Beschreibung</label>
-          <textarea id="details" placeholder="Wofür möchten Sie DSGVO Shield einsetzen?"></textarea>
-        </div>
-        <button type="submit" class="btn-accent">API-Key anfordern</button>
-      </form>
-      <div class="response-box" id="responseBox">
-        <p>Anfrage gesendet. Wir melden uns innerhalb von 24h mit Ihrem API-Key.</p>
+    <div class="sec-eyebrow">Pricing</div>
+    <h2 class="sec-title">Sofort loslegen</h2>
+    <p class="sec-desc">API-Key in 60 Sekunden. Bezahlen, Key per E-Mail erhalten, loslegen.</p>
+    <div class="pricing-card">
+      <div class="pricing-header">
+        <h3>Starter</h3>
+        <div class="pricing-price"><span class="pricing-amount">29</span><span class="pricing-currency">EUR</span><span class="pricing-period">/Monat</span></div>
       </div>
+      <ul class="pricing-features">
+        <li>1.000 Klassifikationen / Tag</li>
+        <li>Alle 10 Laender</li>
+        <li>Sub-Millisekunde Latenz</li>
+        <li>E-Mail-Support</li>
+        <li>Monatlich kuendbar</li>
+      </ul>
+      <button class="btn-accent btn-checkout" id="checkoutBtn" onclick="startCheckout()">Jetzt starten</button>
+      <p class="pricing-note">Sichere Zahlung ueber Stripe. Rechnung automatisch per E-Mail.</p>
     </div>
   </div>
 </section>
@@ -662,27 +695,17 @@ curl -X POST https://shield.promptandbuild.de/v1/classify \
 </footer>
 
 <script>
-function submitForm(e){
-e.preventDefault();
-var f=document.getElementById('keyForm');
-var d={
-name:document.getElementById('name').value,
-email:document.getElementById('email').value,
-usecase:document.getElementById('usecase').value,
-details:document.getElementById('details').value
-};
-fetch('/v1/request-key',{
-method:'POST',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify(d)
-}).then(function(){
-document.getElementById('responseBox').classList.add('show');
-f.style.display='none';
-}).catch(function(){
-document.getElementById('responseBox').classList.add('show');
-f.style.display='none';
-});
-return false;
+function startCheckout(){
+var btn=document.getElementById('checkoutBtn');
+btn.disabled=true;
+btn.textContent='Wird geladen...';
+fetch('/v1/checkout',{method:'POST'})
+.then(function(r){return r.json()})
+.then(function(d){
+if(d.url){window.location.href=d.url}
+else{btn.textContent='Fehler. Bitte erneut versuchen.';btn.disabled=false}
+})
+.catch(function(){btn.textContent='Fehler. Bitte erneut versuchen.';btn.disabled=false});
 }
 </script>
 </body>

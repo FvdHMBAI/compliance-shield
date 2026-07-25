@@ -5,6 +5,10 @@ services:
       dockerfile: Dockerfile
     container_name: dsgvo-shield
     restart: unless-stopped
+    volumes:
+      - shield-data:/data
+    env_file:
+      - .env
     expose:
       - "8042"
     labels:
@@ -17,6 +21,9 @@ services:
       - "traefik.docker.network=coolify"
     networks:
       - coolify
+
+volumes:
+  shield-data:
 
 networks:
   coolify:
