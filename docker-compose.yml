@@ -1,0 +1,23 @@
+services:
+  dsgvo-shield:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dsgvo-shield
+    restart: unless-stopped
+    expose:
+      - "8042"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.dsgvo-shield.rule=Host(`shield.promptandbuild.de`)"
+      - "traefik.http.routers.dsgvo-shield.entrypoints=https"
+      - "traefik.http.routers.dsgvo-shield.tls=true"
+      - "traefik.http.routers.dsgvo-shield.tls.certresolver=letsencrypt"
+      - "traefik.http.services.dsgvo-shield.loadbalancer.server.port=8042"
+      - "traefik.docker.network=coolify"
+    networks:
+      - coolify
+
+networks:
+  coolify:
+    external: true

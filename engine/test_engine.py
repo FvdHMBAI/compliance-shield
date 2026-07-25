@@ -1,11 +1,11 @@
-"""Integrationstest fuer die modulare Engine -- alle 5 Laender + Extremfaelle."""
+"""Integrationstest fuer die modulare Engine -- alle 10 Laender + Extremfaelle."""
 import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
 
 from klassifikation import pruefe
-from laender import de, fr, nl, es, it
+from laender import de, fr, nl, es, it, pl, at, be, pt, se
 
 fehler_gesamt = 0
 
@@ -137,7 +137,7 @@ total += suite("Italien", [
 ])
 
 # ── Multi-Land ───────────────────────────────────────────────────────────────
-total += suite("Multi-Land (alle 5)", [
+total += suite("Multi-Land (alle 5 Original)", [
     ("ML01", "Herr Mueller und Monsieur Dupont", [de, fr], "SICHER", "PERSON_ANREDE"),
     ("ML02", "IBAN DE89370400440532013000 und FR7630006000011234567890189", [de, fr], "SICHER", "IBAN"),
     ("ML03", "Docker nginx traefik deployment", [de, fr, nl, es, it], "FREI"),
@@ -145,6 +145,78 @@ total += suite("Multi-Land (alle 5)", [
     ("ML05", "geboren am 15.03.1985, ne le 20/06/1990, nacido el 01/01/2000", [de, fr, es], "SICHER", "GEBURTSDATUM"),
     ("ML06", "BSN 111222333, DNI 12345678Z", [nl, es], "SICHER", "BSN"),
     ("ML07", "SELECT version(); CREATE TABLE test; INSERT INTO logs", [de, fr, nl, es, it], "FREI"),
+])
+
+# ── Polen (PL) ──────────────────────────────────────────────────────────────
+total += suite("Polen (PL)", [
+    ("PL01", "Pan Kowalski jest w biurze", pl, "SICHER", "PERSON_ANREDE"),
+    ("PL02", "imie: Jan Nowak", pl, "SICHER", "PERSON_FELD"),
+    ("PL03", "data urodzenia: 15.03.1985", pl, "SICHER", "GEBURTSDATUM"),
+    ("PL04", "ul. Marszalkowska 12, 00-001 Warszawa", pl, "SICHER", "KOD_POCZTOWY"),
+    ("PL05", "PL61109010140000071219812874", pl, "SICHER", "IBAN"),
+    ("PL06", "+48 512 345 678", pl, "SICHER", "TELEFON_INTL"),
+    ("PL07", "4111111111111111", pl, "SICHER", "KREDITKARTE"),
+    ("PL08", "pacjent nr: 12345, diagnoza i leczenie", pl, "SICHER", "GESUNDHEIT_ZU_KENNUNG"),
+    ("PL09", "NIP: 123-456-78-19", pl, "SICHER", "NIP"),
+    ("PL10", "Docker nginx postgres deployment", pl, "FREI"),
+])
+
+# ── Oesterreich (AT) ────────────────────────────────────────────────────────
+total += suite("Oesterreich (AT)", [
+    ("AT01", "Sehr geehrter Herr Huber", at, "SICHER", "PERSON_ANREDE"),
+    ("AT02", "Name: Elisabeth Gruber", at, "SICHER", "PERSON_FELD"),
+    ("AT03", "geboren am 22.11.1978", at, "SICHER", "GEBURTSDATUM"),
+    ("AT04", "Mozartstrasse 5, 1010 Wien", at, "PRUEFEN", "ANSCHRIFT_VERMUTET"),
+    ("AT05", "AT611904300234573201", at, "SICHER", "IBAN"),
+    ("AT06", "+43 1 234 56 78", at, "SICHER", "TELEFON_INTL"),
+    ("AT07", "ATU12345678", at, "SICHER", "UID"),
+    ("AT08", "Patient nr: 98765, Diagnose Behandlung", at, "SICHER", "GESUNDHEIT_ZU_KENNUNG"),
+    ("AT09", "Docker traefik coolify kubernetes", at, "FREI"),
+])
+
+# ── Belgien (BE) ────────────────────────────────────────────────────────────
+total += suite("Belgien (BE)", [
+    ("BE01", "Meneer Janssens uit Brussel", be, "SICHER", "PERSON_ANREDE"),
+    ("BE02", "Monsieur Dupont de Bruxelles", be, "SICHER", "PERSON_ANREDE"),
+    ("BE03", "nom: Pierre Lambert", be, "SICHER", "PERSON_FELD"),
+    ("BE04", "geboren op 05/08/1992", be, "SICHER", "GEBURTSDATUM"),
+    ("BE05", "BE68539007547034", be, "SICHER", "IBAN"),
+    ("BE06", "+32 2 345 67 89", be, "SICHER", "TELEFON_INTL"),
+    ("BE07", "93.05.18-223.61", be, "SICHER", "RIJKSREGISTER"),
+    ("BE08", "patient nr: 77331, diagnose en behandeling", be, "SICHER", "GESUNDHEIT_ZU_KENNUNG"),
+    ("BE09", "Docker nginx postgres", be, "FREI"),
+])
+
+# ── Portugal (PT) ────────────────────────────────────────────────────────────
+total += suite("Portugal (PT)", [
+    ("PT01", "Senhor Silva, bom dia", pt, "SICHER", "PERSON_ANREDE"),
+    ("PT02", "nome: Maria Santos", pt, "SICHER", "PERSON_FELD"),
+    ("PT03", "data de nascimento: 12/04/1990", pt, "SICHER", "GEBURTSDATUM"),
+    ("PT04", "Rua Augusta 234, 1100-053 Lisboa", pt, "SICHER", "CODIGO_POSTAL"),
+    ("PT05", "PT50000201231234567890154", pt, "SICHER", "IBAN"),
+    ("PT06", "+351 912 345 678", pt, "SICHER", "TELEFON_INTL"),
+    ("PT07", "NIF: 123456789", pt, "SICHER", "NIF"),
+    ("PT08", "paciente n. 55443, diagnostico e tratamento", pt, "SICHER", "GESUNDHEIT_ZU_KENNUNG"),
+    ("PT09", "Docker kubernetes redis", pt, "FREI"),
+])
+
+# ── Schweden (SE) ────────────────────────────────────────────────────────────
+total += suite("Schweden (SE)", [
+    ("SE01", "Herr Lindqvist, vi har ett moete", se, "SICHER", "PERSON_ANREDE"),
+    ("SE02", "namn: Erik Johansson", se, "SICHER", "PERSON_FELD"),
+    ("SE03", "fodd 15/03/1985", se, "SICHER", "GEBURTSDATUM"),
+    ("SE04", "SE3550000000054910000003", se, "SICHER", "IBAN"),
+    ("SE05", "+46 8 123 45 67", se, "SICHER", "TELEFON_INTL"),
+    ("SE06", "medlem nr: 12345, diagnos och behandling", se, "SICHER", "GESUNDHEIT_ZU_KENNUNG"),
+    ("SE07", "Docker nginx traefik", se, "FREI"),
+])
+
+# ── Multi-Land neue 10 ──────────────────────────────────────────────────────
+total += suite("Multi-Land (alle 10)", [
+    ("MN01", "Pan Kowalski und Herr Mueller", [pl, de], "SICHER", "PERSON_ANREDE"),
+    ("MN02", "AT611904300234573201 und BE68539007547034", [at, be], "SICHER", "IBAN"),
+    ("MN03", "Docker nginx traefik redis postgres", [de, pl, at, be, pt, se], "FREI"),
+    ("MN04", "Senhor Silva, Herr Lindqvist, Pan Nowak", [pt, se, pl], "SICHER", "PERSON_ANREDE"),
 ])
 
 # ── Sprachuebergreifend (Engine-Tests) ───────────────────────────────────────
@@ -186,6 +258,18 @@ total += suite("Validator-Stress", [
     # BSN Elfproef edge cases
     ("VS11", "000000000", nl, "FREI"),  # fuehrende 0
     ("VS12", "999999999", nl, "FREI"),  # 9*9+9*8+...+9*(-1) = 9*(9+8+7+6+5+4+3+2-1) = 9*43 = 387, 387%11=2 ≠ 0
+    # PESEL Pruefziffer
+    ("VS13", "44051401458", pl, "SICHER", "PESEL"),  # gueltig
+    ("VS14", "NIP: 1234563219", pl, "FREI"),  # NIP Pruefziffer falsch (8 erwartet, 9 gegeben)
+    ("VS15", "NIP: 1234563218", pl, "SICHER", "NIP"),  # gewichte-check: sum=118, 118%11=8 -> gueltig
+    # Rijksregister Mod97
+    ("VS16", "93.05.18-223.61", be, "SICHER", "RIJKSREGISTER"),  # 97-(930518223 % 97) = 61
+    ("VS17", "93.05.18-223.99", be, "FREI"),  # falsche Pruefziffer
+    # NIF Portugal
+    ("VS18", "NIF: 123456789", pt, "SICHER", "NIF"),  # Pruefziffer 9
+    ("VS19", "NIF: 123456780", pt, "FREI"),  # falsche Pruefziffer
+    # Personnummer Luhn
+    ("VS20", "8503150438", se, "SICHER", "PERSONNUMMER"),  # gueltig (Luhn)
 ])
 
 print(f"\n{'=' * 50}")
