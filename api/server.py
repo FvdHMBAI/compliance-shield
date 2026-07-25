@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "engine"))
 from klassifikation import pruefe
-from laender import de, fr, nl, es, it
+from laender import de, fr, nl, es, it, pl, at, be, pt, se
 
 LAENDER_MODULE = {
     "de": de,
@@ -31,12 +31,17 @@ LAENDER_MODULE = {
     "nl": nl,
     "es": es,
     "it": it,
+    "pl": pl,
+    "at": at,
+    "be": be,
+    "pt": pt,
+    "se": se,
 }
 
 app = FastAPI(
     title="DSGVO Shield",
     description="Dreistufige PII-Klassifikation fuer europaeische Texte",
-    version="0.2.0",
+    version="0.3.0",
     docs_url=None,
     redoc_url=None,
 )
@@ -150,7 +155,7 @@ async def health():
         ok = False
     return {
         "status": "ok" if ok else "degraded",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "engine": "modular",
         "laender": list(LAENDER_MODULE.keys()),
     }
