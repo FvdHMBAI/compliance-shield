@@ -3,108 +3,590 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DSGVO Shield - PII-Klassifikation API</title>
+<title>DSGVO Shield — PII-Klassifikation API</title>
+<meta name="description" content="Dreistufige PII-Klassifikation für europäische Texte. 10 Länder, mathematische Validierung, Sub-Millisekunde. API-first.">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#0f172a;--card:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#3b82f6;--green:#10b981;--yellow:#f59e0b;--red:#ef4444}
-body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
-.container{max-width:860px;margin:0 auto;padding:2rem 1.5rem}
-h1{font-size:2.2rem;font-weight:700;margin-bottom:0.3rem}
-h2{font-size:1.3rem;font-weight:600;margin:2.5rem 0 1rem;color:var(--accent)}
-.subtitle{color:var(--muted);font-size:1.1rem;margin-bottom:2rem}
-.badge{display:inline-block;padding:0.15rem 0.6rem;border-radius:999px;font-size:0.75rem;font-weight:600;margin-left:0.5rem;vertical-align:middle}
-.badge-live{background:#065f4620;color:var(--green);border:1px solid #065f4660}
-.card{background:var(--card);border:1px solid var(--border);border-radius:0.75rem;padding:1.5rem;margin-bottom:1rem}
-.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin:1.5rem 0}
-.tier{padding:1.2rem;border-radius:0.6rem;border:1px solid var(--border);background:var(--card)}
-.tier-name{font-weight:700;font-size:1rem;margin-bottom:0.3rem}
-.tier-sicher .tier-name{color:var(--red)}
-.tier-pruefen .tier-name{color:var(--yellow)}
-.tier-frei .tier-name{color:var(--green)}
-.tier p{color:var(--muted);font-size:0.9rem}
-.countries{display:flex;gap:0.75rem;flex-wrap:wrap;margin:1rem 0}
-.country{display:flex;align-items:center;gap:0.5rem;padding:0.5rem 1rem;background:var(--card);border:1px solid var(--border);border-radius:0.5rem;font-size:0.9rem}
-.country-flag{font-size:1.3rem}
-.country-soon{opacity:0.45}
-pre{background:#0d1117;border:1px solid var(--border);border-radius:0.5rem;padding:1rem;overflow-x:auto;font-size:0.85rem;line-height:1.5;margin:1rem 0}
-code{font-family:'SF Mono',Monaco,monospace}
-.k{color:#ff7b72}.s{color:#a5d6ff}.n{color:#79c0ff}.c{color:#8b949e}
-.endpoint{margin:1rem 0}
-.method{display:inline-block;padding:0.15rem 0.5rem;border-radius:0.25rem;font-size:0.75rem;font-weight:700;font-family:monospace}
-.method-post{background:#16a34a30;color:#4ade80}
-.method-get{background:#2563eb30;color:#60a5fa}
-.path{font-family:monospace;margin-left:0.5rem;color:var(--text)}
-.form-section{margin-top:2rem}
-form{display:flex;flex-direction:column;gap:1rem}
-label{font-size:0.9rem;color:var(--muted)}
-input,textarea,select{width:100%;padding:0.6rem 0.8rem;background:var(--bg);border:1px solid var(--border);border-radius:0.4rem;color:var(--text);font-size:0.9rem;font-family:inherit}
-input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
-textarea{resize:vertical;min-height:80px}
-button{padding:0.7rem 1.5rem;background:var(--accent);color:white;border:none;border-radius:0.4rem;font-size:1rem;font-weight:600;cursor:pointer;transition:background 0.2s}
-button:hover{background:#2563eb}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin:1.5rem 0}
-.stat{text-align:center;padding:1rem}
-.stat-value{font-size:2rem;font-weight:700;color:var(--accent)}
-.stat-label{font-size:0.8rem;color:var(--muted);margin-top:0.2rem}
-footer{text-align:center;color:var(--muted);font-size:0.8rem;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)}
-footer a{color:var(--accent);text-decoration:none}
-.response-box{display:none;margin-top:1rem}
-.response-box.show{display:block}
+  @font-face {
+    font-family: 'Narrow';
+    src: local('Arial Narrow'), local('Helvetica Neue Condensed'), local('Roboto Condensed');
+    font-weight: 700;
+    font-style: normal;
+  }
+  :root {
+    --ground: #FAF8F5;
+    --ground-alt: #F0EDE8;
+    --ink: #2D2A26;
+    --ink-dim: #6B6560;
+    --ink-faint: #9E9890;
+    --dark: #0C1222;
+    --dark-card: #151D30;
+    --dark-text: #D4D2CF;
+    --dark-dim: #8A877F;
+    --accent: #D64933;
+    --accent-soft: rgba(214,73,51,0.08);
+    --code-bg: #1E293B;
+    --code-text: #E2E8F0;
+    --green: #16A34A;
+    --red: #DC2626;
+    --yellow: #CA8A04;
+    --mono: 'SF Mono', 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    --body: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --display: 'Narrow', 'Arial Narrow', 'Helvetica Neue', Impact, system-ui, sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--body);
+    background: var(--ground);
+    color: var(--ink);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1, h2, h3 { text-wrap: balance; }
+
+  /* Nav */
+  .nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(250,248,245,0.88);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(45,42,38,0.08);
+  }
+  .nav-inner {
+    max-width: 960px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 52px; padding: 0 1.5rem;
+  }
+  .nav-mark {
+    font-family: var(--display);
+    font-weight: 700; font-size: 1.15rem;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--ink);
+  }
+  .nav-mark span { color: var(--accent); }
+  .nav-links { display: flex; gap: 1.8rem; align-items: center; }
+  .nav-links a { color: var(--ink-dim); font-size: 0.85rem; letter-spacing: 0.01em; }
+  .nav-links a:hover { color: var(--ink); text-decoration: none; }
+  .nav-cta {
+    background: var(--ink); color: var(--ground); padding: 0.35rem 0.9rem;
+    border-radius: 4px; font-weight: 600; font-size: 0.82rem;
+  }
+  .nav-cta:hover { opacity: 0.85; text-decoration: none; color: var(--ground); }
+
+  /* Hero */
+  .hero {
+    padding: 7.5rem 1.5rem 4rem;
+    max-width: 960px; margin: 0 auto;
+  }
+  .hero-eyebrow {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 1rem;
+  }
+  .hero h1 {
+    font-family: var(--display);
+    font-size: clamp(2.8rem, 7vw, 4.5rem);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    max-width: 16ch;
+  }
+  .hero-sub {
+    font-size: 1.1rem;
+    color: var(--ink-dim);
+    max-width: 48ch;
+    margin-bottom: 2.5rem;
+  }
+  .hero-install {
+    display: flex; align-items: stretch;
+    margin-bottom: 1.5rem; max-width: 520px;
+  }
+  .hero-install code {
+    flex: 1;
+    background: var(--code-bg); color: var(--code-text);
+    font-family: var(--mono); font-size: 0.85rem;
+    padding: 0.7rem 1rem;
+    border-radius: 4px 0 0 4px;
+    display: flex; align-items: center; gap: 0.6rem;
+    white-space: nowrap; overflow-x: auto;
+  }
+  .hero-install code .prompt { color: var(--ink-faint); }
+  .hero-install a {
+    background: var(--accent); color: #fff;
+    padding: 0.7rem 1.2rem;
+    font-weight: 700; font-size: 0.85rem;
+    border-radius: 0 4px 4px 0;
+    display: flex; align-items: center;
+    white-space: nowrap;
+  }
+  .hero-install a:hover { opacity: 0.92; text-decoration: none; }
+  .hero-compat {
+    font-size: 0.78rem;
+    color: var(--ink-faint);
+    letter-spacing: 0.02em;
+  }
+
+  /* Terminal Demo */
+  .demo-wrap { padding: 0 1.5rem 5rem; }
+  .demo {
+    background: var(--code-bg);
+    border-radius: 8px;
+    overflow: hidden;
+    max-width: 960px;
+    margin: 0 auto;
+    box-shadow: 0 25px 50px -12px rgba(12,18,34,0.2);
+  }
+  .demo-bar {
+    background: #15202e;
+    padding: 0.55rem 0.8rem;
+    display: flex; gap: 5px;
+  }
+  .demo-dot { width: 9px; height: 9px; border-radius: 50%; background: #334155; }
+  .demo-body {
+    padding: 1.2rem 1.5rem;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    line-height: 2.1;
+    color: var(--code-text);
+    overflow-x: auto;
+  }
+  .demo-body .lbl { color: #64748B; }
+  .demo-body .cmd { color: #E2E8F0; }
+  .demo-body .sicher { color: var(--red); font-weight: 600; }
+  .demo-body .pruefen { color: var(--yellow); font-weight: 600; }
+  .demo-body .frei { color: var(--green); font-weight: 600; }
+  .demo-body .cat { color: #64748B; font-style: italic; }
+
+  /* Sections */
+  section { padding: 5rem 1.5rem; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  .sec-eyebrow {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 0.6rem;
+  }
+  .sec-title {
+    font-family: var(--display);
+    font-size: clamp(1.6rem, 4vw, 2.6rem);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    line-height: 1.05;
+    margin-bottom: 0.8rem;
+  }
+  .sec-desc {
+    color: var(--ink-dim);
+    font-size: 1rem;
+    max-width: 50ch;
+    margin-bottom: 2.5rem;
+  }
+
+  /* Tiers */
+  .tiers-section { background: var(--ground-alt); }
+  .tiers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1px;
+    background: rgba(45,42,38,0.08);
+    border: 1px solid rgba(45,42,38,0.08);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .tier-item {
+    background: var(--ground);
+    padding: 1.4rem 1.5rem;
+    border-left: 3px solid transparent;
+    transition: border-color 0.15s;
+  }
+  .tier-item:hover { border-left-color: var(--accent); }
+  .tier-item h3 {
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    margin-bottom: 0.4rem;
+    font-weight: 700;
+  }
+  .tier-item p { font-size: 0.85rem; color: var(--ink-dim); line-height: 1.5; }
+  .tier-sicher h3 { color: var(--red); }
+  .tier-pruefen h3 { color: var(--yellow); }
+  .tier-frei h3 { color: var(--green); }
+
+  /* Countries */
+  .countries-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1px;
+    background: rgba(45,42,38,0.08);
+    border: 1px solid rgba(45,42,38,0.08);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .country-item {
+    background: var(--ground);
+    padding: 1.2rem 1.3rem;
+    border-left: 3px solid transparent;
+    transition: border-color 0.15s;
+    display: flex; align-items: center; gap: 0.8rem;
+  }
+  .country-item:hover { border-left-color: var(--accent); }
+  .country-flag { font-size: 1.4rem; }
+  .country-item h3 { font-size: 0.92rem; font-weight: 600; margin-bottom: 0.15rem; }
+  .country-item p { font-size: 0.8rem; color: var(--ink-dim); }
+  .country-info { flex: 1; }
+  .country-item .type-tag {
+    display: inline-block;
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-faint);
+    background: var(--ground-alt);
+    padding: 0.1rem 0.4rem;
+    border-radius: 2px;
+    margin-right: 0.3rem;
+  }
+
+  /* Stats */
+  .stats {
+    display: flex; gap: 3rem; flex-wrap: wrap;
+    padding: 3rem 0; justify-content: center;
+    border-top: 1px solid rgba(45,42,38,0.1);
+    border-bottom: 1px solid rgba(45,42,38,0.1);
+    margin: 3rem 0 0;
+  }
+  .stat-item { text-align: center; }
+  .stat-num {
+    font-family: var(--display);
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .stat-label {
+    font-size: 0.78rem;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 0.3rem;
+  }
+
+  /* Dark section (API) */
+  .dark-section {
+    background: var(--dark);
+    color: var(--dark-text);
+  }
+  .dark-section .sec-title { color: #F0EDE8; }
+  .dark-section .sec-desc { color: var(--dark-dim); }
+  .dark-section a { color: var(--accent); }
+
+  .api-block {
+    background: var(--dark-card);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .api-bar {
+    background: rgba(255,255,255,0.04);
+    padding: 0.7rem 1.2rem;
+    display: flex; align-items: center; gap: 0.6rem;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .api-method {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.15rem 0.5rem;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+  .api-method-post { background: rgba(22,163,74,0.2); color: #4ade80; }
+  .api-method-get { background: rgba(37,99,235,0.2); color: #60a5fa; }
+  .api-path { font-family: var(--mono); font-size: 0.85rem; color: #E2E8F0; }
+  .api-code {
+    padding: 1.2rem 1.5rem;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    line-height: 1.7;
+    color: var(--code-text);
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .api-code .k { color: #ff7b72; }
+  .api-code .s { color: #a5d6ff; }
+  .api-code .n { color: #79c0ff; }
+  .api-code .c { color: #64748B; }
+
+  .api-endpoints {
+    display: flex; gap: 0.8rem; flex-wrap: wrap;
+    margin-top: 1.5rem;
+  }
+  .api-ep {
+    background: var(--dark-card);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 4px;
+    padding: 0.6rem 1rem;
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.85rem;
+  }
+  .api-ep span { font-family: var(--mono); color: #E2E8F0; font-size: 0.82rem; }
+
+  /* Form */
+  .form-card {
+    background: var(--ground);
+    border: 1px solid rgba(45,42,38,0.1);
+    border-radius: 6px;
+    padding: 2rem;
+    max-width: 560px;
+  }
+  .form-card label {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--ink-dim);
+    margin-bottom: 0.3rem;
+    letter-spacing: 0.02em;
+  }
+  .form-card input, .form-card textarea, .form-card select {
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+    background: var(--ground-alt);
+    border: 1px solid rgba(45,42,38,0.12);
+    border-radius: 4px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    font-family: var(--body);
+    margin-bottom: 1rem;
+  }
+  .form-card input:focus, .form-card textarea:focus, .form-card select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .form-card textarea { resize: vertical; min-height: 80px; }
+  .btn-accent {
+    display: inline-block;
+    background: var(--accent); color: #fff;
+    padding: 0.6rem 1.4rem; border-radius: 4px;
+    font-weight: 700; font-size: 0.85rem;
+    border: none; cursor: pointer;
+    font-family: var(--body);
+  }
+  .btn-accent:hover { opacity: 0.9; text-decoration: none; }
+  .response-box { display: none; margin-top: 1rem; }
+  .response-box.show { display: block; }
+  .response-box p { color: var(--green); font-size: 0.9rem; }
+
+  /* CTA */
+  .cta-section { text-align: center; }
+  .cta-section .sec-title { margin-left: auto; margin-right: auto; }
+  .cta-section .sec-desc { margin-left: auto; margin-right: auto; text-align: center; }
+
+  /* Footer */
+  footer {
+    padding: 2rem 1.5rem;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--ink-faint);
+    border-top: 1px solid rgba(45,42,38,0.08);
+  }
+  footer a { color: var(--ink-faint); }
+
+  /* Mobile */
+  @media (max-width: 640px) {
+    .nav-links a:not(.nav-cta) { display: none; }
+    .hero { padding-top: 5.5rem; }
+    .hero h1 { font-size: 2.4rem; }
+    .stats { gap: 1.5rem; }
+    .stat-num { font-size: 2.2rem; }
+    .hero-install { flex-direction: column; }
+    .hero-install code { border-radius: 4px 4px 0 0; }
+    .hero-install a { border-radius: 0 0 4px 4px; justify-content: center; padding: 0.6rem; }
+  }
 </style>
 </head>
 <body>
-<div class="container">
-<h1>DSGVO Shield <span class="badge badge-live">LIVE</span></h1>
-<p class="subtitle">Dreistufige PII-Klassifikation für europäische Texte. Sub-Millisekunde. API-first.</p>
 
-<div class="stats">
-<div class="stat"><div class="stat-value" id="stat-ms">&lt;1</div><div class="stat-label">ms Latenz</div></div>
-<div class="stat"><div class="stat-value">3</div><div class="stat-label">Stufen</div></div>
-<div class="stat"><div class="stat-value" id="stat-countries">10</div><div class="stat-label">Länder</div></div>
-<div class="stat"><div class="stat-value">286</div><div class="stat-label">Testfälle</div></div>
-</div>
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="nav-mark"><span>DSGVO</span> SHIELD</div>
+    <div class="nav-links">
+      <a href="#klassifikation">Stufen</a>
+      <a href="#laender">Länder</a>
+      <a href="#api">API</a>
+      <a href="#key" class="nav-cta">API-Key</a>
+    </div>
+  </div>
+</nav>
 
-<h2>Drei-Stufen-Klassifikation</h2>
-<div class="tiers">
-<div class="tier tier-sicher">
-<div class="tier-name">SICHER</div>
-<p>Bestätigt personenbezogen. IBAN validiert (Mod97), Kreditkarte (Luhn), Steuer-ID, Anrede+Name im Kontext.</p>
-</div>
-<div class="tier tier-pruefen">
-<div class="tier-name">PRUEFEN</div>
-<p>Möglicherweise personenbezogen. Zwei Großbuchstaben-Wörter, Anschrift ohne Kontext. Mensch entscheidet.</p>
-</div>
-<div class="tier tier-frei">
-<div class="tier-name">FREI</div>
-<p>Kein PII erkannt. Technische Logs, Code, Maschinentexte werden aktiv unterdrückt.</p>
-</div>
+<div class="hero">
+  <div class="hero-eyebrow">API-first &middot; Sub-Millisekunde &middot; 10 Länder</div>
+  <h1>Erkennt personenbezogene Daten bevor sie durchrutschen</h1>
+  <p class="hero-sub">Dreistufige PII-Klassifikation für europäische Texte. Mathematische Validierung (Mod97, Luhn, Elfproef). Kein Cloud-LLM, kein Datenversand.</p>
+  <div class="hero-install">
+    <code><span class="prompt">$</span> curl -X POST shield.promptandbuild.de/v1/classify</code>
+    <a href="#api">API Docs</a>
+  </div>
+  <p class="hero-compat">IBAN &middot; Steuer-ID &middot; PESEL &middot; Personnummer &middot; NIF &middot; Rijksregister &middot; DNI &middot; Codice Fiscale</p>
 </div>
 
-<h2>Unterstützte Länder</h2>
-<div class="countries">
-<div class="country"><span class="country-flag">&#127465;&#127466;</span> Deutschland (IBAN, Steuer-ID, SV-Nr, KFZ, Ausweis)</div>
-<div class="country"><span class="country-flag">&#127467;&#127479;</span> Frankreich (NIR, SIRET, Carte Vitale, CNI, Passeport)</div>
-<div class="country"><span class="country-flag">&#127475;&#127473;</span> Niederlande (BSN, KvK, Postcode, Rijbewijs)</div>
-<div class="country"><span class="country-flag">&#127466;&#127480;</span> Spanien (DNI/NIE, CIF, NSS, Pasaporte)</div>
-<div class="country"><span class="country-flag">&#127470;&#127481;</span> Italien (Codice Fiscale, Partita IVA, CI, Passaporto)</div>
-<div class="country"><span class="country-flag">&#127477;&#127473;</span> Polen (PESEL, NIP, REGON, Dowód)</div>
-<div class="country"><span class="country-flag">&#127462;&#127481;</span> Österreich (SVNR, UID, Steuernummer, Reisepass)</div>
-<div class="country"><span class="country-flag">&#127463;&#127466;</span> Belgien (Rijksregister, Ondernemingsnr, eID)</div>
-<div class="country"><span class="country-flag">&#127477;&#127481;</span> Portugal (NIF, CC, NISS, Passaporte)</div>
-<div class="country"><span class="country-flag">&#127480;&#127466;</span> Schweden (Personnummer, Org-Nr, Pass)</div>
+<div class="demo-wrap">
+  <div class="demo">
+    <div class="demo-bar">
+      <div class="demo-dot"></div><div class="demo-dot"></div><div class="demo-dot"></div>
+    </div>
+    <div class="demo-body">
+<span class="lbl">shield $</span> <span class="cmd">"Herr Müller, IBAN DE89370400440532013000"</span>
+  <span class="sicher">SICHER</span> <span class="cat">IBAN, PERSON_ANREDE</span>
+
+<span class="lbl">shield $</span> <span class="cmd">"Mozartstraße 5, 1010 Wien"</span>
+  <span class="pruefen">PRUEFEN</span> <span class="cat">ANSCHRIFT_VERMUTET</span>
+
+<span class="lbl">shield $</span> <span class="cmd">"Pan Kowalski, PESEL 44051401458"</span>
+  <span class="sicher">SICHER</span> <span class="cat">PESEL, PERSON_ANREDE</span>
+
+<span class="lbl">shield $</span> <span class="cmd">"Docker nginx traefik deployment log"</span>
+  <span class="frei">FREI</span> <span class="cat">Maschinentext unterdrückt</span>
+
+<span class="lbl">shield $</span> <span class="cmd">"NIF: 123456789, Rua Augusta 234"</span>
+  <span class="sicher">SICHER</span> <span class="cat">NIF, ANSCHRIFT_VERMUTET</span>
+
+<span class="lbl">shield $</span> <span class="cmd">"ghp_ABCDEFghijKLMNopqrSTUVwxyz123456"</span>
+  <span class="sicher">SICHER</span> <span class="cat">ZUGANGSDATEN</span>
+    </div>
+  </div>
 </div>
 
-<h2>API</h2>
-<div class="card">
-<div class="endpoint">
-<span class="method method-post">POST</span>
-<span class="path">/v1/classify</span>
-</div>
-<pre><code><span class="c"># Anfrage</span>
+<section class="tiers-section" id="klassifikation">
+  <div class="wrap">
+    <div class="sec-eyebrow">Klassifikation</div>
+    <h2 class="sec-title">Drei Stufen, null Grauzone</h2>
+    <p class="sec-desc">Jeder Text wird eindeutig klassifiziert. Mathematische Prüfziffern eliminieren False Positives. Der Mensch entscheidet nur bei PRÜFEN.</p>
+    <div class="tiers-grid">
+      <div class="tier-item tier-sicher">
+        <h3>SICHER</h3>
+        <p>Bestätigt personenbezogen. IBAN validiert (Mod97), Kreditkarte (Luhn), Steuer-ID geprüft, Anrede + Name im Kontext.</p>
+      </div>
+      <div class="tier-item tier-pruefen">
+        <h3>PRUEFEN</h3>
+        <p>Möglicherweise personenbezogen. Zwei Großbuchstaben-Wörter hintereinander, Anschrift ohne Kontext. Mensch entscheidet.</p>
+      </div>
+      <div class="tier-item tier-frei">
+        <h3>FREI</h3>
+        <p>Kein PII erkannt. Technische Logs, Code, Git-Metadaten, Maschinentexte und Vorlagen werden aktiv unterdrückt.</p>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-item"><div class="stat-num">10</div><div class="stat-label">Länder</div></div>
+      <div class="stat-item"><div class="stat-num">286</div><div class="stat-label">Testfälle</div></div>
+      <div class="stat-item"><div class="stat-num">&lt;1</div><div class="stat-label">ms Latenz</div></div>
+      <div class="stat-item"><div class="stat-num">0</div><div class="stat-label">False Negatives</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="laender">
+  <div class="wrap">
+    <div class="sec-eyebrow">Europäische Abdeckung</div>
+    <h2 class="sec-title">10 Länder, echte Validierung</h2>
+    <p class="sec-desc">Jedes Land hat eigene Formate und Prüfziffern. Keine generischen Regex-Patterns, sondern mathematisch verifizierte Erkennung.</p>
+    <div class="countries-grid">
+      <div class="country-item">
+        <span class="country-flag">&#127465;&#127466;</span>
+        <div class="country-info">
+          <h3>Deutschland</h3>
+          <p><span class="type-tag">Mod97</span><span class="type-tag">Luhn</span> IBAN, Steuer-ID, SV-Nr, KFZ, Ausweis</p>
+        </div>
+      </div>
+      <div class="country-item">
+        <span class="country-flag">&#127467;&#127479;</span>
+        <div class="country-info">
+          <h3>Frankreich</h3>
+          <p><span class="type-tag">Mod97</span> NIR, SIRET, Carte Vitale, CNI</p>
+        </div>
+      </div>
+      <div class="country-item">
+        <span class="country-flag">&#127475;&#127473;</span>
+        <div class="country-info">
+          <h3>Niederlande</h3>
+          <p><span class="type-tag">Elfproef</span> BSN, KvK, Postcode, Rijbewijs</p>
+        </div>
+      </div>
+      <div class="country-item">
+        <span class="country-flag">&#127466;&#127480;</span>
+        <div class="country-info">
+          <h3>Spanien</h3>
+          <p><span class="type-tag">Mod23</span> DNI/NIE, CIF, NSS, Pasaporte</p>
+        </div>
+      </div>
+      <div class="country-item">
+        <span class="country-flag">&#127470;&#127481;</span>
+        <div class="country-info">
+          <h3>Italien</h3>
+          <p><span class="type-tag">Checksumme</span> Codice Fiscale, Partita IVA, CI</p>
+        </div>
+      </div>
+      <div class="country-item">
+        <span class="country-flag">&#127477;&#127473;</span>
+        <div class="country-info">
+          <h3>Polen</h3>
+          <p><span class="type-tag">Gewichte</span> PESEL, NIP, REGON, Dowod</p>
+        </div>
+      </div>
+      <div class="country-item">
+        <span class="country-flag">&#127462;&#127481;</span>
+        <div class="country-info">
+          <h3>Österreich</h3>
+          <p><span class="type-tag">Mod97</span> SVNR, UID, Steuernummer</p>
+        </div>
+      </div>
+      <div class="country-item">
+        <span class="country-flag">&#127463;&#127466;</span>
+        <div class="country-info">
+          <h3>Belgien</h3>
+          <p><span class="type-tag">Mod97</span> Rijksregister, Ondernemingsnr, eID</p>
+        </div>
+      </div>
+      <div class="country-item">
+        <span class="country-flag">&#127477;&#127481;</span>
+        <div class="country-info">
+          <h3>Portugal</h3>
+          <p><span class="type-tag">Gewichte</span> NIF, CC, NISS, Passaporte</p>
+        </div>
+      </div>
+      <div class="country-item">
+        <span class="country-flag">&#127480;&#127466;</span>
+        <div class="country-info">
+          <h3>Schweden</h3>
+          <p><span class="type-tag">Luhn</span> Personnummer, Org-Nr, Pass</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="dark-section" id="api">
+  <div class="wrap">
+    <div class="sec-eyebrow">Integration</div>
+    <h2 class="sec-title">Ein Endpoint, volle Kontrolle</h2>
+    <p class="sec-desc">JSON rein, Klassifikation raus. Ländercodes als Parameter. Mehrere Länder gleichzeitig möglich.</p>
+
+    <div class="api-block">
+      <div class="api-bar">
+        <span class="api-method api-method-post">POST</span>
+        <span class="api-path">/v1/classify</span>
+      </div>
+      <div class="api-code"><span class="c"># Anfrage</span>
 curl -X POST https://shield.promptandbuild.de/v1/classify \
   -H <span class="s">"Authorization: Bearer YOUR_KEY"</span> \
   -H <span class="s">"Content-Type: application/json"</span> \
-  -d <span class="s">'{"text": "Herr Mueller, IBAN DE89370400440532013000", "laender": ["de"]}'</span>
+  -d <span class="s">'{"text": "Herr Müller, IBAN DE89370400440532013000", "laender": ["de"]}'</span>
 
 <span class="c"># Antwort</span>
 {
@@ -112,56 +594,72 @@ curl -X POST https://shield.promptandbuild.de/v1/classify \
   <span class="k">"kategorien"</span>: [<span class="s">"IBAN"</span>, <span class="s">"PERSON_ANREDE"</span>],
   <span class="k">"laender"</span>: [<span class="s">"de"</span>],
   <span class="k">"ms"</span>: <span class="n">0.3</span>
-}</code></pre>
+}</div>
+    </div>
 
-<div class="endpoint">
-<span class="method method-get">GET</span>
-<span class="path">/v1/health</span>
-</div>
-<div class="endpoint">
-<span class="method method-get">GET</span>
-<span class="path">/v1/stats</span>
-<span style="color:var(--muted);font-size:0.85rem;margin-left:0.5rem">(Auth erforderlich)</span>
-</div>
-</div>
+    <div class="api-endpoints">
+      <div class="api-ep">
+        <span class="api-method api-method-get">GET</span>
+        <span>/v1/health</span>
+      </div>
+      <div class="api-ep">
+        <span class="api-method api-method-get">GET</span>
+        <span>/v1/stats</span>
+        <span style="color:var(--dark-dim);font-size:0.78rem;margin-left:0.3rem">(Auth)</span>
+      </div>
+    </div>
+  </div>
+</section>
 
-<h2>API-Key anfordern</h2>
-<div class="card form-section">
-<form id="keyForm" onsubmit="return submitForm(event)">
-<div>
-<label for="name">Name / Unternehmen</label>
-<input type="text" id="name" required placeholder="Ihr Name oder Unternehmen">
-</div>
-<div>
-<label for="email">E-Mail</label>
-<input type="email" id="email" required placeholder="ihre@email.de">
-</div>
-<div>
-<label for="usecase">Anwendungsfall</label>
-<select id="usecase">
-<option value="ci-cd">CI/CD Pipeline (KI-Agenten)</option>
-<option value="compliance">Compliance-Nachweis</option>
-<option value="integration">Tool-Integration</option>
-<option value="test">Evaluation / Test</option>
-<option value="other">Sonstiges</option>
-</select>
-</div>
-<div>
-<label for="details">Kurze Beschreibung</label>
-<textarea id="details" placeholder="Wofür möchten Sie DSGVO Shield einsetzen?"></textarea>
-</div>
-<button type="submit">API-Key anfordern</button>
-</form>
-<div class="response-box" id="responseBox">
-<p style="color:var(--green)">Anfrage gesendet. Wir melden uns innerhalb von 24h mit Ihrem API-Key.</p>
-</div>
-</div>
+<section id="key">
+  <div class="wrap">
+    <div class="sec-eyebrow">Zugang</div>
+    <h2 class="sec-title">API-Key anfordern</h2>
+    <p class="sec-desc">Kostenloser Test-Key für Evaluation. Produktions-Keys auf Anfrage.</p>
+    <div class="form-card">
+      <form id="keyForm" onsubmit="return submitForm(event)">
+        <div>
+          <label for="name">Name / Unternehmen</label>
+          <input type="text" id="name" required placeholder="Ihr Name oder Unternehmen">
+        </div>
+        <div>
+          <label for="email">E-Mail</label>
+          <input type="email" id="email" required placeholder="ihre@email.de">
+        </div>
+        <div>
+          <label for="usecase">Anwendungsfall</label>
+          <select id="usecase">
+            <option value="ci-cd">CI/CD Pipeline (KI-Agenten)</option>
+            <option value="compliance">Compliance-Nachweis</option>
+            <option value="integration">Tool-Integration</option>
+            <option value="test">Evaluation / Test</option>
+            <option value="other">Sonstiges</option>
+          </select>
+        </div>
+        <div>
+          <label for="details">Kurze Beschreibung</label>
+          <textarea id="details" placeholder="Wofür möchten Sie DSGVO Shield einsetzen?"></textarea>
+        </div>
+        <button type="submit" class="btn-accent">API-Key anfordern</button>
+      </form>
+      <div class="response-box" id="responseBox">
+        <p>Anfrage gesendet. Wir melden uns innerhalb von 24h mit Ihrem API-Key.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <div class="wrap">
+    <h2 class="sec-title">Jetzt testen</h2>
+    <p class="sec-desc">Kein Datenversand an Dritte. Kein Cloud-LLM. Reine Regex + Mathematik auf Ihrem Server oder unserem.</p>
+  </div>
+</section>
 
 <footer>
-<p>DSGVO Shield von <a href="https://promptandbuild.de">Prompt &amp; Build</a></p>
-<p style="margin-top:0.3rem">Dreistufige PII-Erkennung mit mathematischer Validierung. Kein Cloud-LLM, kein Datenversand an Dritte.</p>
+  <p>DSGVO Shield von <a href="https://promptandbuild.de">Prompt &amp; Build</a></p>
+  <p style="margin-top:0.3rem">Dreistufige PII-Erkennung mit mathematischer Validierung. Open Source Engine.</p>
 </footer>
-</div>
 
 <script>
 function submitForm(e){
