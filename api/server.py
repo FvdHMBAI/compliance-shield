@@ -17,8 +17,9 @@ from datetime import datetime, timezone
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
+from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "engine"))
 from klassifikation import pruefe
@@ -164,3 +165,35 @@ async def stats(authorization: str | None = Header(default=None)):
         "limit": kunde["limit"],
         "laender": list(LAENDER_MODULE.keys()),
     }
+
+
+_LANDING_HTML = (Path(__file__).parent / "landing.html").read_text(encoding="utf-8")
+
+
+@app.get("/", response_class=HTMLResponse)
+async def landing():
+    return _LANDING_HTML
+
+
+class KeyAnfrage(BaseModel):
+    name: str = Field(..., max_length=200)
+    email: str = Field(..., max_length=200)
+    usecase: str = Field(default="", max_length=100)
+    details: str = Field(default="", max_length=1000)
+
+
+@app.post("/v1/request-key")
+async def request_key(anfrage: KeyAnfrage):
+    eintrag = {
+        "ts": datetime.now(timezone.utc).isoformat(),
+        "name": anfrage.name,
+        "email": anfrage.email,
+        "usecase": anfrage.usecase,
+        "details": anfrage.details,
+    }
+    try:
+        with open("/var/log/dsgvo-shield-key-requests.log", "a") as f:
+            f.write(json.dumps(eintrag, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+    return {"status": "received"}

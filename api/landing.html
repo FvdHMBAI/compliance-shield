@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSGVO Shield - PII-Klassifikation API</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f172a;--card:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#3b82f6;--green:#10b981;--yellow:#f59e0b;--red:#ef4444}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+.container{max-width:860px;margin:0 auto;padding:2rem 1.5rem}
+h1{font-size:2.2rem;font-weight:700;margin-bottom:0.3rem}
+h2{font-size:1.3rem;font-weight:600;margin:2.5rem 0 1rem;color:var(--accent)}
+.subtitle{color:var(--muted);font-size:1.1rem;margin-bottom:2rem}
+.badge{display:inline-block;padding:0.15rem 0.6rem;border-radius:999px;font-size:0.75rem;font-weight:600;margin-left:0.5rem;vertical-align:middle}
+.badge-live{background:#065f4620;color:var(--green);border:1px solid #065f4660}
+.card{background:var(--card);border:1px solid var(--border);border-radius:0.75rem;padding:1.5rem;margin-bottom:1rem}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin:1.5rem 0}
+.tier{padding:1.2rem;border-radius:0.6rem;border:1px solid var(--border);background:var(--card)}
+.tier-name{font-weight:700;font-size:1rem;margin-bottom:0.3rem}
+.tier-sicher .tier-name{color:var(--red)}
+.tier-pruefen .tier-name{color:var(--yellow)}
+.tier-frei .tier-name{color:var(--green)}
+.tier p{color:var(--muted);font-size:0.9rem}
+.countries{display:flex;gap:0.75rem;flex-wrap:wrap;margin:1rem 0}
+.country{display:flex;align-items:center;gap:0.5rem;padding:0.5rem 1rem;background:var(--card);border:1px solid var(--border);border-radius:0.5rem;font-size:0.9rem}
+.country-flag{font-size:1.3rem}
+.country-soon{opacity:0.45}
+pre{background:#0d1117;border:1px solid var(--border);border-radius:0.5rem;padding:1rem;overflow-x:auto;font-size:0.85rem;line-height:1.5;margin:1rem 0}
+code{font-family:'SF Mono',Monaco,monospace}
+.k{color:#ff7b72}.s{color:#a5d6ff}.n{color:#79c0ff}.c{color:#8b949e}
+.endpoint{margin:1rem 0}
+.method{display:inline-block;padding:0.15rem 0.5rem;border-radius:0.25rem;font-size:0.75rem;font-weight:700;font-family:monospace}
+.method-post{background:#16a34a30;color:#4ade80}
+.method-get{background:#2563eb30;color:#60a5fa}
+.path{font-family:monospace;margin-left:0.5rem;color:var(--text)}
+.form-section{margin-top:2rem}
+form{display:flex;flex-direction:column;gap:1rem}
+label{font-size:0.9rem;color:var(--muted)}
+input,textarea,select{width:100%;padding:0.6rem 0.8rem;background:var(--bg);border:1px solid var(--border);border-radius:0.4rem;color:var(--text);font-size:0.9rem;font-family:inherit}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+textarea{resize:vertical;min-height:80px}
+button{padding:0.7rem 1.5rem;background:var(--accent);color:white;border:none;border-radius:0.4rem;font-size:1rem;font-weight:600;cursor:pointer;transition:background 0.2s}
+button:hover{background:#2563eb}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin:1.5rem 0}
+.stat{text-align:center;padding:1rem}
+.stat-value{font-size:2rem;font-weight:700;color:var(--accent)}
+.stat-label{font-size:0.8rem;color:var(--muted);margin-top:0.2rem}
+footer{text-align:center;color:var(--muted);font-size:0.8rem;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)}
+footer a{color:var(--accent);text-decoration:none}
+.response-box{display:none;margin-top:1rem}
+.response-box.show{display:block}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>DSGVO Shield <span class="badge badge-live">LIVE</span></h1>
+<p class="subtitle">Dreistufige PII-Klassifikation für europäische Texte. Sub-Millisekunde. API-first.</p>
+
+<div class="stats">
+<div class="stat"><div class="stat-value" id="stat-ms">&lt;1</div><div class="stat-label">ms Latenz</div></div>
+<div class="stat"><div class="stat-value">3</div><div class="stat-label">Stufen</div></div>
+<div class="stat"><div class="stat-value" id="stat-countries">2</div><div class="stat-label">Länder</div></div>
+<div class="stat"><div class="stat-value">175</div><div class="stat-label">Testfaelle</div></div>
+</div>
+
+<h2>Drei-Stufen-Klassifikation</h2>
+<div class="tiers">
+<div class="tier tier-sicher">
+<div class="tier-name">SICHER</div>
+<p>Bestätigt personenbezogen. IBAN validiert (Mod97), Kreditkarte (Luhn), Steuer-ID, Anrede+Name im Kontext.</p>
+</div>
+<div class="tier tier-pruefen">
+<div class="tier-name">PRUEFEN</div>
+<p>Möglicherweise personenbezogen. Zwei Großbuchstaben-Wörter, Anschrift ohne Kontext. Mensch entscheidet.</p>
+</div>
+<div class="tier tier-frei">
+<div class="tier-name">FREI</div>
+<p>Kein PII erkannt. Technische Logs, Code, Maschinentexte werden aktiv unterdrückt.</p>
+</div>
+</div>
+
+<h2>Unterstützte Länder</h2>
+<div class="countries">
+<div class="country"><span class="country-flag">&#127465;&#127466;</span> Deutschland (IBAN, Steuer-ID, SV-Nr, KFZ, Ausweis)</div>
+<div class="country"><span class="country-flag">&#127467;&#127479;</span> Frankreich (NIR, SIRET, Carte Vitale, CNI, Passeport)</div>
+<div class="country country-soon"><span class="country-flag">&#127475;&#127473;</span> Niederlande (bald)</div>
+<div class="country country-soon"><span class="country-flag">&#127466;&#127480;</span> Spanien (bald)</div>
+<div class="country country-soon"><span class="country-flag">&#127470;&#127481;</span> Italien (bald)</div>
+</div>
+
+<h2>API</h2>
+<div class="card">
+<div class="endpoint">
+<span class="method method-post">POST</span>
+<span class="path">/v1/classify</span>
+</div>
+<pre><code><span class="c"># Anfrage</span>
+curl -X POST https://shield.promptandbuild.de/v1/classify \
+  -H <span class="s">"Authorization: Bearer YOUR_KEY"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{"text": "Herr Mueller, IBAN DE89370400440532013000", "laender": ["de"]}'</span>
+
+<span class="c"># Antwort</span>
+{
+  <span class="k">"stufe"</span>: <span class="s">"SICHER"</span>,
+  <span class="k">"kategorien"</span>: [<span class="s">"IBAN"</span>, <span class="s">"PERSON_ANREDE"</span>],
+  <span class="k">"laender"</span>: [<span class="s">"de"</span>],
+  <span class="k">"ms"</span>: <span class="n">0.3</span>
+}</code></pre>
+
+<div class="endpoint">
+<span class="method method-get">GET</span>
+<span class="path">/v1/health</span>
+</div>
+<div class="endpoint">
+<span class="method method-get">GET</span>
+<span class="path">/v1/stats</span>
+<span style="color:var(--muted);font-size:0.85rem;margin-left:0.5rem">(Auth erforderlich)</span>
+</div>
+</div>
+
+<h2>API-Key anfordern</h2>
+<div class="card form-section">
+<form id="keyForm" onsubmit="return submitForm(event)">
+<div>
+<label for="name">Name / Unternehmen</label>
+<input type="text" id="name" required placeholder="Ihr Name oder Unternehmen">
+</div>
+<div>
+<label for="email">E-Mail</label>
+<input type="email" id="email" required placeholder="ihre@email.de">
+</div>
+<div>
+<label for="usecase">Anwendungsfall</label>
+<select id="usecase">
+<option value="ci-cd">CI/CD Pipeline (KI-Agenten)</option>
+<option value="compliance">Compliance-Nachweis</option>
+<option value="integration">Tool-Integration</option>
+<option value="test">Evaluation / Test</option>
+<option value="other">Sonstiges</option>
+</select>
+</div>
+<div>
+<label for="details">Kurze Beschreibung</label>
+<textarea id="details" placeholder="Wofür möchten Sie DSGVO Shield einsetzen?"></textarea>
+</div>
+<button type="submit">API-Key anfordern</button>
+</form>
+<div class="response-box" id="responseBox">
+<p style="color:var(--green)">Anfrage gesendet. Wir melden uns innerhalb von 24h mit Ihrem API-Key.</p>
+</div>
+</div>
+
+<footer>
+<p>DSGVO Shield von <a href="https://promptandbuild.de">Prompt &amp; Build</a></p>
+<p style="margin-top:0.3rem">Dreistufige PII-Erkennung mit mathematischer Validierung. Kein Cloud-LLM, kein Datenversand an Dritte.</p>
+</footer>
+</div>
+
+<script>
+function submitForm(e){
+e.preventDefault();
+var f=document.getElementById('keyForm');
+var d={
+name:document.getElementById('name').value,
+email:document.getElementById('email').value,
+usecase:document.getElementById('usecase').value,
+details:document.getElementById('details').value
+};
+fetch('/v1/request-key',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify(d)
+}).then(function(){
+document.getElementById('responseBox').classList.add('show');
+f.style.display='none';
+}).catch(function(){
+document.getElementById('responseBox').classList.add('show');
+f.style.display='none';
+});
+return false;
+}
+</script>
+</body>
+</html>
