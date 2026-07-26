@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DSGVO Shield — PII-Klassifikation API</title>
-<meta name="description" content="Dreistufige PII-Klassifikation für europäische Texte. 10 Länder, mathematische Validierung, Sub-Millisekunde. API-first.">
+<title>DSGVO Shield - PII Classification API for European Text</title>
+<meta name="description" content="Three-tier PII classification API for European text. 10 countries, mathematical validation, sub-millisecond. No data leaves your infrastructure.">
 <style>
   @font-face {
     font-family: 'Narrow';
@@ -96,12 +96,12 @@
     letter-spacing: -0.01em;
     text-transform: uppercase;
     margin-bottom: 1.5rem;
-    max-width: 16ch;
+    max-width: 18ch;
   }
   .hero-sub {
     font-size: 1.1rem;
     color: var(--ink-dim);
-    max-width: 48ch;
+    max-width: 52ch;
     margin-bottom: 2.5rem;
   }
   .hero-install {
@@ -191,6 +191,52 @@
     margin-bottom: 2.5rem;
   }
 
+  /* Problem */
+  .problem-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .problem-item {
+    padding: 1.4rem 1.5rem;
+    border-left: 3px solid var(--accent);
+    background: var(--ground-alt);
+    border-radius: 0 6px 6px 0;
+  }
+  .problem-item h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  .problem-item p { font-size: 0.88rem; color: var(--ink-dim); line-height: 1.55; }
+
+  /* Use Cases */
+  .usecase-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1px;
+    background: rgba(45,42,38,0.08);
+    border: 1px solid rgba(45,42,38,0.08);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .usecase-item {
+    background: var(--ground);
+    padding: 1.4rem 1.5rem;
+    border-left: 3px solid transparent;
+    transition: border-color 0.15s;
+  }
+  .usecase-item:hover { border-left-color: var(--accent); }
+  .usecase-item h3 {
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+    color: var(--accent);
+  }
+  .usecase-item p { font-size: 0.85rem; color: var(--ink-dim); line-height: 1.5; }
+
   /* Tiers */
   .tiers-section { background: var(--ground-alt); }
   .tiers-grid {
@@ -253,6 +299,19 @@
     border-radius: 2px;
     margin-right: 0.3rem;
   }
+
+  /* Why section */
+  .why-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+  .why-item h3 {
+    font-size: 0.92rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+  .why-item p { font-size: 0.88rem; color: var(--ink-dim); line-height: 1.55; }
 
   /* Stats */
   .stats {
@@ -338,37 +397,7 @@
   }
   .api-ep span { font-family: var(--mono); color: #E2E8F0; font-size: 0.82rem; }
 
-  /* Form */
-  .form-card {
-    background: var(--ground);
-    border: 1px solid rgba(45,42,38,0.1);
-    border-radius: 6px;
-    padding: 2rem;
-    max-width: 560px;
-  }
-  .form-card label {
-    display: block;
-    font-size: 0.82rem;
-    color: var(--ink-dim);
-    margin-bottom: 0.3rem;
-    letter-spacing: 0.02em;
-  }
-  .form-card input, .form-card textarea, .form-card select {
-    width: 100%;
-    padding: 0.6rem 0.8rem;
-    background: var(--ground-alt);
-    border: 1px solid rgba(45,42,38,0.12);
-    border-radius: 4px;
-    color: var(--ink);
-    font-size: 0.9rem;
-    font-family: var(--body);
-    margin-bottom: 1rem;
-  }
-  .form-card input:focus, .form-card textarea:focus, .form-card select:focus {
-    outline: none;
-    border-color: var(--accent);
-  }
-  .form-card textarea { resize: vertical; min-height: 80px; }
+  /* Pricing */
   .btn-accent {
     display: inline-block;
     background: var(--accent); color: #fff;
@@ -378,11 +407,6 @@
     font-family: var(--body);
   }
   .btn-accent:hover { opacity: 0.9; text-decoration: none; }
-  .response-box { display: none; margin-top: 1rem; }
-  .response-box.show { display: block; }
-  .response-box p { color: var(--green); font-size: 0.9rem; }
-
-  /* Pricing */
   .pricing-card {
     background: var(--ground);
     border: 2px solid var(--accent);
@@ -432,11 +456,6 @@
     margin-top: 0.8rem;
   }
 
-  /* CTA */
-  .cta-section { text-align: center; }
-  .cta-section .sec-title { margin-left: auto; margin-right: auto; }
-  .cta-section .sec-desc { margin-left: auto; margin-right: auto; text-align: center; }
-
   /* Footer */
   footer {
     padding: 2rem 1.5rem;
@@ -446,6 +465,13 @@
     border-top: 1px solid rgba(45,42,38,0.08);
   }
   footer a { color: var(--ink-faint); }
+  .disclaimer {
+    max-width: 640px;
+    margin: 1rem auto 0;
+    font-size: 0.72rem;
+    color: var(--ink-faint);
+    line-height: 1.5;
+  }
 
   /* Mobile */
   @media (max-width: 640px) {
@@ -466,8 +492,8 @@
   <div class="nav-inner">
     <div class="nav-mark"><span>DSGVO</span> SHIELD</div>
     <div class="nav-links">
-      <a href="#klassifikation">Stufen</a>
-      <a href="#laender">Länder</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#countries">Countries</a>
       <a href="#api">API</a>
       <a href="#pricing" class="nav-cta">Pricing</a>
     </div>
@@ -475,14 +501,14 @@
 </nav>
 
 <div class="hero">
-  <div class="hero-eyebrow">API-first &middot; Sub-Millisekunde &middot; 10 Länder</div>
-  <h1>Erkennt personenbezogene Daten bevor sie durchrutschen</h1>
-  <p class="hero-sub">Dreistufige PII-Klassifikation für europäische Texte. Mathematische Validierung (Mod97, Luhn, Elfproef). Kein Cloud-LLM, kein Datenversand.</p>
+  <div class="hero-eyebrow">API-first &middot; Sub-millisecond &middot; 10 countries</div>
+  <h1>Find personal data in text before it leaks</h1>
+  <p class="hero-sub">A classification API that scans European text for personal identifiers. IBANs, tax IDs, national ID numbers across 10 countries. Mathematical checksum validation, not guesswork. Your data never leaves your infrastructure.</p>
   <div class="hero-install">
     <code><span class="prompt">$</span> curl -X POST shield.promptandbuild.de/v1/classify</code>
     <a href="#api">API Docs</a>
   </div>
-  <p class="hero-compat">IBAN &middot; Steuer-ID &middot; PESEL &middot; Personnummer &middot; NIF &middot; Rijksregister &middot; DNI &middot; Codice Fiscale</p>
+  <p class="hero-compat">IBAN &middot; Tax ID &middot; PESEL &middot; Personnummer &middot; NIF &middot; Rijksregister &middot; DNI &middot; Codice Fiscale</p>
 </div>
 
 <div class="demo-wrap">
@@ -491,17 +517,17 @@
       <div class="demo-dot"></div><div class="demo-dot"></div><div class="demo-dot"></div>
     </div>
     <div class="demo-body">
-<span class="lbl">shield $</span> <span class="cmd">"Herr Müller, IBAN DE89370400440532013000"</span>
+<span class="lbl">shield $</span> <span class="cmd">"Herr Mueller, IBAN DE89370400440532013000"</span>
   <span class="sicher">SICHER</span> <span class="cat">IBAN, PERSON_ANREDE</span>
 
-<span class="lbl">shield $</span> <span class="cmd">"Mozartstraße 5, 1010 Wien"</span>
+<span class="lbl">shield $</span> <span class="cmd">"Mozartstrasse 5, 1010 Wien"</span>
   <span class="pruefen">PRUEFEN</span> <span class="cat">ANSCHRIFT_VERMUTET</span>
 
 <span class="lbl">shield $</span> <span class="cmd">"Pan Kowalski, PESEL 44051401458"</span>
   <span class="sicher">SICHER</span> <span class="cat">PESEL, PERSON_ANREDE</span>
 
 <span class="lbl">shield $</span> <span class="cmd">"Docker nginx traefik deployment log"</span>
-  <span class="frei">FREI</span> <span class="cat">Maschinentext unterdrückt</span>
+  <span class="frei">FREI</span> <span class="cat">Machine text suppressed</span>
 
 <span class="lbl">shield $</span> <span class="cmd">"NIF: 123456789, Rua Augusta 234"</span>
   <span class="sicher">SICHER</span> <span class="cat">NIF, ANSCHRIFT_VERMUTET</span>
@@ -512,109 +538,179 @@
   </div>
 </div>
 
-<section class="tiers-section" id="klassifikation">
+<section id="problem">
   <div class="wrap">
-    <div class="sec-eyebrow">Klassifikation</div>
-    <h2 class="sec-title">Drei Stufen, null Grauzone</h2>
-    <p class="sec-desc">Jeder Text wird eindeutig klassifiziert. Mathematische Prüfziffern eliminieren False Positives. Der Mensch entscheidet nur bei PRÜFEN.</p>
-    <div class="tiers-grid">
-      <div class="tier-item tier-sicher">
-        <h3>SICHER</h3>
-        <p>Bestätigt personenbezogen. IBAN validiert (Mod97), Kreditkarte (Luhn), Steuer-ID geprüft, Anrede + Name im Kontext.</p>
+    <div class="sec-eyebrow">The problem</div>
+    <h2 class="sec-title">Personal data ends up where it shouldn't</h2>
+    <p class="sec-desc">Text pipelines process customer messages, support tickets, form submissions, and AI agent outputs. Personal identifiers slip through into logs, analytics, training data, and third-party services.</p>
+    <div class="problem-grid">
+      <div class="problem-item">
+        <h3>AI agents and LLM pipelines</h3>
+        <p>LLM inputs and outputs regularly contain names, IBANs, and ID numbers. Without a filter, personal data flows into prompts, logs, and downstream systems.</p>
       </div>
-      <div class="tier-item tier-pruefen">
-        <h3>PRÜFEN</h3>
-        <p>Möglicherweise personenbezogen. Zwei Großbuchstaben-Wörter hintereinander, Anschrift ohne Kontext. Mensch entscheidet.</p>
+      <div class="problem-item">
+        <h3>Support and CRM systems</h3>
+        <p>Customers paste account numbers, tax IDs, and personal details into chat and email. Agents forward these into tickets, analytics, and reporting tools.</p>
       </div>
-      <div class="tier-item tier-frei">
-        <h3>FREI</h3>
-        <p>Kein PII erkannt. Technische Logs, Code, Git-Metadaten, Maschinentexte und Vorlagen werden aktiv unterdrückt.</p>
+      <div class="problem-item">
+        <h3>Data pipelines and ETL</h3>
+        <p>Batch processing moves text between systems. A single unfiltered field can propagate personal data across databases, data warehouses, and backups.</p>
       </div>
-    </div>
-
-    <div class="stats">
-      <div class="stat-item"><div class="stat-num">10</div><div class="stat-label">Länder</div></div>
-      <div class="stat-item"><div class="stat-num">400</div><div class="stat-label">Testfälle</div></div>
-      <div class="stat-item"><div class="stat-num">&lt;1</div><div class="stat-label">ms Latenz</div></div>
-      <div class="stat-item"><div class="stat-num">0</div><div class="stat-label">False Negatives</div></div>
     </div>
   </div>
 </section>
 
-<section id="laender">
+<section id="usecases" class="tiers-section">
   <div class="wrap">
-    <div class="sec-eyebrow">Europäische Abdeckung</div>
-    <h2 class="sec-title">10 Länder, echte Validierung</h2>
-    <p class="sec-desc">Jedes Land hat eigene Formate und Prüfziffern. Keine generischen Regex-Patterns, sondern mathematisch verifizierte Erkennung.</p>
+    <div class="sec-eyebrow">Use cases</div>
+    <h2 class="sec-title">Where teams use DSGVO Shield</h2>
+    <p class="sec-desc">Add a single API call to your pipeline. The response tells you whether the text contains personal data and what kind.</p>
+    <div class="usecase-grid">
+      <div class="usecase-item">
+        <h3>CI/CD guardrail</h3>
+        <p>Scan AI agent outputs before they reach production. Flag text classified as SICHER for human review. Automate what you can, escalate what you must.</p>
+      </div>
+      <div class="usecase-item">
+        <h3>Log sanitization</h3>
+        <p>Check log entries before they hit your logging infrastructure. Classify and tag entries so personal data can be handled according to your retention policies.</p>
+      </div>
+      <div class="usecase-item">
+        <h3>Form and chat filtering</h3>
+        <p>Classify incoming text from forms, chat, and email. Route messages containing personal identifiers to appropriate handling workflows.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how-it-works">
+  <div class="wrap">
+    <div class="sec-eyebrow">How it works</div>
+    <h2 class="sec-title">Three tiers, clear boundaries</h2>
+    <p class="sec-desc">Every text is classified into one of three tiers. Mathematical checksums (Mod97, Luhn, Elfproef) validate identifiers. Humans only review what the system marks as uncertain.</p>
+    <div class="tiers-grid">
+      <div class="tier-item tier-sicher">
+        <h3>SICHER (confirmed)</h3>
+        <p>Contains verified personal data. IBAN validated via Mod97, credit card via Luhn, tax ID via country-specific checksum. High confidence.</p>
+      </div>
+      <div class="tier-item tier-pruefen">
+        <h3>PRUEFEN (review)</h3>
+        <p>Potentially contains personal data. Two capitalized words in sequence, address-like patterns without full context. Flagged for human decision.</p>
+      </div>
+      <div class="tier-item tier-frei">
+        <h3>FREI (clear)</h3>
+        <p>No personal data detected. Technical logs, code, git metadata, and boilerplate templates are actively suppressed to reduce noise.</p>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-item"><div class="stat-num">10</div><div class="stat-label">Countries</div></div>
+      <div class="stat-item"><div class="stat-num">400</div><div class="stat-label">Test cases</div></div>
+      <div class="stat-item"><div class="stat-num">&lt;1</div><div class="stat-label">ms latency</div></div>
+      <div class="stat-item"><div class="stat-num">0</div><div class="stat-label">External calls</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <div class="sec-eyebrow">Why DSGVO Shield</div>
+    <h2 class="sec-title">What makes this different</h2>
+    <p class="sec-desc">Built for teams that process European text and need to know what's in it before it moves downstream.</p>
+    <div class="why-grid">
+      <div class="why-item">
+        <h3>Your data stays with you</h3>
+        <p>The API runs on our infrastructure, but we do not store, log, or inspect your input text. The classification happens in memory and the result is returned. No training, no retention.</p>
+      </div>
+      <div class="why-item">
+        <h3>Math, not AI guesswork</h3>
+        <p>IBANs are validated with Mod97. Credit cards with Luhn. Dutch BSN with Elfproef. Polish PESEL with weighted checksums. Pattern matching plus mathematical proof reduces false positives.</p>
+      </div>
+      <div class="why-item">
+        <h3>Built for European formats</h3>
+        <p>Each country module knows its own ID formats, address patterns, and salutation conventions. Not a generic regex list, but country-specific detection logic covering 10 EU/EEA countries.</p>
+      </div>
+      <div class="why-item">
+        <h3>Sub-millisecond response</h3>
+        <p>No LLM inference, no network calls to third parties. Pure pattern matching and checksum validation. Typical response time is under 0.5ms, so it works inline in real-time pipelines.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="countries" class="tiers-section">
+  <div class="wrap">
+    <div class="sec-eyebrow">Coverage</div>
+    <h2 class="sec-title">10 countries, real validation</h2>
+    <p class="sec-desc">Each country has its own identifier formats and checksums. Every module implements the actual validation algorithm, not just a regex match on the format.</p>
     <div class="countries-grid">
       <div class="country-item">
         <span class="country-flag">&#127465;&#127466;</span>
         <div class="country-info">
-          <h3>Deutschland</h3>
-          <p><span class="type-tag">Mod97</span><span class="type-tag">Luhn</span> IBAN, Steuer-ID, SV-Nr, KFZ, Ausweis</p>
+          <h3>Germany</h3>
+          <p><span class="type-tag">Mod97</span><span class="type-tag">Luhn</span> IBAN, Tax ID, SSN, license plate, ID card</p>
         </div>
       </div>
       <div class="country-item">
         <span class="country-flag">&#127467;&#127479;</span>
         <div class="country-info">
-          <h3>Frankreich</h3>
+          <h3>France</h3>
           <p><span class="type-tag">Mod97</span> NIR, SIRET, Carte Vitale, CNI</p>
         </div>
       </div>
       <div class="country-item">
         <span class="country-flag">&#127475;&#127473;</span>
         <div class="country-info">
-          <h3>Niederlande</h3>
-          <p><span class="type-tag">Elfproef</span> BSN, KvK, Postcode, Rijbewijs</p>
+          <h3>Netherlands</h3>
+          <p><span class="type-tag">Elfproef</span> BSN, KvK, postal code, driver's license</p>
         </div>
       </div>
       <div class="country-item">
         <span class="country-flag">&#127466;&#127480;</span>
         <div class="country-info">
-          <h3>Spanien</h3>
-          <p><span class="type-tag">Mod23</span> DNI/NIE, CIF, NSS, Pasaporte</p>
+          <h3>Spain</h3>
+          <p><span class="type-tag">Mod23</span> DNI/NIE, CIF, NSS, passport</p>
         </div>
       </div>
       <div class="country-item">
         <span class="country-flag">&#127470;&#127481;</span>
         <div class="country-info">
-          <h3>Italien</h3>
-          <p><span class="type-tag">Checksumme</span> Codice Fiscale, Partita IVA, CI</p>
+          <h3>Italy</h3>
+          <p><span class="type-tag">Checksum</span> Codice Fiscale, Partita IVA, ID card</p>
         </div>
       </div>
       <div class="country-item">
         <span class="country-flag">&#127477;&#127473;</span>
         <div class="country-info">
-          <h3>Polen</h3>
-          <p><span class="type-tag">Gewichte</span> PESEL, NIP, REGON, Dowód</p>
+          <h3>Poland</h3>
+          <p><span class="type-tag">Weighted</span> PESEL, NIP, REGON, ID card</p>
         </div>
       </div>
       <div class="country-item">
         <span class="country-flag">&#127462;&#127481;</span>
         <div class="country-info">
-          <h3>Österreich</h3>
-          <p><span class="type-tag">Mod97</span> SVNR, UID, Steuernummer</p>
+          <h3>Austria</h3>
+          <p><span class="type-tag">Mod97</span> SVNR, UID, tax number</p>
         </div>
       </div>
       <div class="country-item">
         <span class="country-flag">&#127463;&#127466;</span>
         <div class="country-info">
-          <h3>Belgien</h3>
-          <p><span class="type-tag">Mod97</span> Rijksregister, Ondernemingsnr, eID</p>
+          <h3>Belgium</h3>
+          <p><span class="type-tag">Mod97</span> National register, enterprise number, eID</p>
         </div>
       </div>
       <div class="country-item">
         <span class="country-flag">&#127477;&#127481;</span>
         <div class="country-info">
           <h3>Portugal</h3>
-          <p><span class="type-tag">Gewichte</span> NIF, CC, NISS, Passaporte</p>
+          <p><span class="type-tag">Weighted</span> NIF, citizen card, NISS, passport</p>
         </div>
       </div>
       <div class="country-item">
         <span class="country-flag">&#127480;&#127466;</span>
         <div class="country-info">
-          <h3>Schweden</h3>
-          <p><span class="type-tag">Luhn</span> Personnummer, Org-Nr, Pass</p>
+          <h3>Sweden</h3>
+          <p><span class="type-tag">Luhn</span> Personnummer, org number, passport</p>
         </div>
       </div>
     </div>
@@ -624,21 +720,21 @@
 <section class="dark-section" id="api">
   <div class="wrap">
     <div class="sec-eyebrow">Integration</div>
-    <h2 class="sec-title">Ein Endpoint, volle Kontrolle</h2>
-    <p class="sec-desc">JSON rein, Klassifikation raus. Ländercodes als Parameter. Mehrere Länder gleichzeitig möglich.</p>
+    <h2 class="sec-title">One endpoint, full control</h2>
+    <p class="sec-desc">Send JSON, get a classification. Pass country codes to scope the detection. Multiple countries in a single request.</p>
 
     <div class="api-block">
       <div class="api-bar">
         <span class="api-method api-method-post">POST</span>
         <span class="api-path">/v1/classify</span>
       </div>
-      <div class="api-code"><span class="c"># Anfrage</span>
+      <div class="api-code"><span class="c"># Request</span>
 curl -X POST https://shield.promptandbuild.de/v1/classify \
   -H <span class="s">"Authorization: Bearer YOUR_KEY"</span> \
   -H <span class="s">"Content-Type: application/json"</span> \
-  -d <span class="s">'{"text": "Herr Müller, IBAN DE89370400440532013000", "laender": ["de"]}'</span>
+  -d <span class="s">'{"text": "Herr Mueller, IBAN DE89370400440532013000", "laender": ["de"]}'</span>
 
-<span class="c"># Antwort</span>
+<span class="c"># Response</span>
 {
   <span class="k">"stufe"</span>: <span class="s">"SICHER"</span>,
   <span class="k">"kategorien"</span>: [<span class="s">"IBAN"</span>, <span class="s">"PERSON_ANREDE"</span>],
@@ -664,36 +760,30 @@ curl -X POST https://shield.promptandbuild.de/v1/classify \
 <section id="pricing">
   <div class="wrap">
     <div class="sec-eyebrow">Pricing</div>
-    <h2 class="sec-title">Sofort loslegen</h2>
-    <p class="sec-desc">API-Key in 60 Sekunden. Bezahlen, Key per E-Mail erhalten, loslegen.</p>
+    <h2 class="sec-title">Get started in 60 seconds</h2>
+    <p class="sec-desc">Subscribe, receive your API key by email, start classifying. Cancel anytime.</p>
     <div class="pricing-card">
       <div class="pricing-header">
         <h3>Starter</h3>
-        <div class="pricing-price"><span class="pricing-amount">29</span><span class="pricing-currency">EUR</span><span class="pricing-period">/Monat</span></div>
+        <div class="pricing-price"><span class="pricing-amount">29</span><span class="pricing-currency">EUR</span><span class="pricing-period">/month</span></div>
       </div>
       <ul class="pricing-features">
-        <li>1.000 Klassifikationen / Tag</li>
-        <li>Alle 10 Laender</li>
-        <li>Sub-Millisekunde Latenz</li>
-        <li>E-Mail-Support</li>
-        <li>Monatlich kuendbar</li>
+        <li>1,000 classifications / day</li>
+        <li>All 10 countries</li>
+        <li>Sub-millisecond latency</li>
+        <li>Email support</li>
+        <li>Cancel anytime</li>
       </ul>
-      <a href="https://buy.stripe.com/28EeVe61N4x40Eqe7Ues001" class="btn-accent btn-checkout" target="_blank" rel="noopener">Jetzt starten</a>
-      <p class="pricing-note">Sichere Zahlung ueber Stripe. Rechnung automatisch per E-Mail.</p>
+      <a href="https://buy.stripe.com/28EeVe61N4x40Eqe7Ues001" class="btn-accent btn-checkout" target="_blank" rel="noopener">Get started</a>
+      <p class="pricing-note">Secure payment via Stripe. Invoice delivered automatically.</p>
     </div>
   </div>
 </section>
 
-<section class="cta-section">
-  <div class="wrap">
-    <h2 class="sec-title">Jetzt testen</h2>
-    <p class="sec-desc">Kein Datenversand an Dritte. Kein Cloud-LLM. Reine Regex + Mathematik auf Ihrem Server oder unserem.</p>
-  </div>
-</section>
-
 <footer>
-  <p>DSGVO Shield von <a href="https://promptandbuild.de">Prompt &amp; Build</a></p>
-  <p style="margin-top:0.3rem"><a href="https://frederikvonderheyden.de/impressum/" target="_blank" rel="noopener">Impressum</a> · <a href="/datenschutz">Datenschutz</a></p>
+  <p>DSGVO Shield by <a href="https://promptandbuild.de">Prompt &amp; Build</a></p>
+  <p style="margin-top:0.3rem"><a href="https://frederikvonderheyden.de/impressum/" target="_blank" rel="noopener">Impressum</a> &middot; <a href="/datenschutz">Privacy Policy</a></p>
+  <p class="disclaimer">DSGVO Shield is a text classification tool. It helps identify patterns that may indicate personal data, but it is not a legal compliance solution and does not guarantee detection of all personal data. The classification results are informational and do not constitute legal advice. You are responsible for how you use and act on the results.</p>
 </footer>
 
 </body>
