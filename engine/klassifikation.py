@@ -156,12 +156,16 @@ def pruefe(text, laender_module):
         technik_gesamt = [getattr(m, "TECHNIK", None) for m in laender_module]
         for modul in laender_module:
             name_paar = getattr(modul, "NAME_PAAR", None)
+            keine_namen = getattr(modul, "KEINE_NAMEN", set())
             if name_paar:
                 for treffer in name_paar.finditer(text):
                     kandidat = treffer.group(0)
                     if any(t and t.search(kandidat) for t in technik_gesamt):
                         continue
                     if maschinentext:
+                        continue
+                    woerter = kandidat.lower().split()
+                    if any(w in keine_namen for w in woerter):
                         continue
                     pruefen.append("NAME_VERMUTET")
                     break
