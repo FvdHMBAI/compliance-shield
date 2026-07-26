@@ -82,6 +82,27 @@ GEBURT_MUSTER = re.compile(
 NAME_PAAR = re.compile(
     r"\b[A-ZÄÖÜ][a-zäöüß]{2,}(?:-[A-ZÄÖÜ][a-zäöüß]+)?\s+[A-ZÄÖÜ][a-zäöüß]{2,}(?:-[A-ZÄÖÜ][a-zäöüß]+)?\b")
 
+KEINE_NAMEN = {
+    "das", "der", "die", "den", "dem", "des", "ein", "eine", "einer", "eines", "einem", "einen",
+    "ist", "sind", "war", "hat", "haben", "wird", "werden", "kann", "muss", "soll", "darf",
+    "bei", "auf", "aus", "von", "mit", "nach", "vor", "bis", "seit", "über", "unter", "zwischen",
+    "für", "gegen", "ohne", "durch", "wegen", "trotz", "während", "gemäß",
+    "ich", "wir", "sie", "ihr", "uns", "ihm", "ihn", "mir",
+    "nicht", "auch", "nur", "noch", "schon", "sehr", "hier", "dort", "heute", "morgen", "gestern",
+    "alle", "viele", "diese", "jede", "jeder", "jedes", "meine", "seine", "ihre", "unsere",
+    "aber", "oder", "und", "wenn", "weil", "dass", "obwohl", "damit", "als", "wie",
+    "bitte", "danke", "hallo", "guten", "gute", "guter", "gutes",
+    "neue", "neuer", "neues", "alten", "alter", "altes",
+    "berlin", "hamburg", "münchen", "köln", "frankfurt", "stuttgart", "düsseldorf",
+    "dortmund", "essen", "leipzig", "bremen", "dresden", "hannover", "nürnberg",
+    "wien", "zürich", "bern", "basel", "genf", "graz", "linz", "salzburg",
+    "januar", "februar", "märz", "april", "juni", "juli", "august",
+    "september", "oktober", "november", "dezember",
+    "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag",
+    "projekt", "system", "server", "daten", "datenbank", "service", "version",
+    "liebe", "lieber", "lieben", "team", "kunde", "kundin",
+}
+
 ANSCHRIFT_MUSTER = re.compile(
     r"\b[A-ZÄÖÜ][a-zäöüß]+(?:[Ss]tra(?:ß|ss)e|[Ss]tr\.|[Ww]eg|[Aa]llee|[Pp]latz|[Gg]asse"
     r"|[Rr]ing|[Dd]amm|[Uu]fer|[Tt]eich)\s*\d{0,4}[a-z]?\b"
