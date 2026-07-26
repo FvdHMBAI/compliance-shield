@@ -418,11 +418,13 @@
     margin-right: 0.6rem;
   }
   .btn-checkout {
+    display: block;
     width: 100%;
     padding: 0.8rem;
     font-size: 1rem;
     text-align: center;
   }
+  .btn-checkout:hover { text-decoration: none; color: #fff; }
   .pricing-note {
     font-size: 0.75rem;
     color: var(--ink-faint);
@@ -676,7 +678,7 @@ curl -X POST https://shield.promptandbuild.de/v1/classify \
         <li>E-Mail-Support</li>
         <li>Monatlich kuendbar</li>
       </ul>
-      <button class="btn-accent btn-checkout" id="checkoutBtn" onclick="startCheckout()">Jetzt starten</button>
+      <a href="https://buy.stripe.com/28EeVe61N4x40Eqe7Ues001" class="btn-accent btn-checkout" target="_blank" rel="noopener">Jetzt starten</a>
       <p class="pricing-note">Sichere Zahlung ueber Stripe. Rechnung automatisch per E-Mail.</p>
     </div>
   </div>
@@ -694,19 +696,5 @@ curl -X POST https://shield.promptandbuild.de/v1/classify \
   <p style="margin-top:0.3rem"><a href="https://frederikvonderheyden.de/impressum/" target="_blank" rel="noopener">Impressum</a> · <a href="/datenschutz">Datenschutz</a></p>
 </footer>
 
-<script>
-function startCheckout(){
-var btn=document.getElementById('checkoutBtn');
-btn.disabled=true;
-btn.textContent='Wird geladen...';
-fetch('/v1/checkout',{method:'POST'})
-.then(function(r){return r.json()})
-.then(function(d){
-if(d.url){window.location.href=d.url}
-else{btn.textContent='Fehler. Bitte erneut versuchen.';btn.disabled=false}
-})
-.catch(function(){btn.textContent='Fehler. Bitte erneut versuchen.';btn.disabled=false});
-}
-</script>
 </body>
 </html>
