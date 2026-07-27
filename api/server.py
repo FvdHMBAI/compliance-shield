@@ -16,6 +16,7 @@ import stripe
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from pathlib import Path
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -213,6 +214,11 @@ app.add_middleware(
     ],
     allow_methods=["POST"],
     allow_headers=["Authorization", "Content-Type"],
+)
+app.mount(
+    "/assets",
+    StaticFiles(directory=Path(__file__).parent / "assets"),
+    name="homepage-assets",
 )
 
 DB_PATH = os.environ.get("SHIELD_DB_PATH", "/data/shield.db")
