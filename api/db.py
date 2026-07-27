@@ -1,3 +1,4 @@
+import os
 import secrets
 import sqlite3
 import threading
@@ -9,6 +10,8 @@ _WEBHOOK_LOCK = threading.Lock()
 
 def init_db(path: str = DB_PATH, seed_test_keys: bool = False) -> sqlite3.Connection:
     conn = sqlite3.connect(path, check_same_thread=False)
+    if path != ":memory:":
+        os.chmod(path, 0o600)
     conn.row_factory = sqlite3.Row
     conn.execute("""
         CREATE TABLE IF NOT EXISTS api_keys (

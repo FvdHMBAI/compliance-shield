@@ -26,6 +26,7 @@ def test_production_database_has_no_known_seed_keys():
     path = _temp_db()
     try:
         conn = init_db(path)
+        assert os.stat(path).st_mode & 0o777 == 0o600
         assert get_key(conn, "dsgvo_test_key_001") is None
         assert get_key(conn, "dsgvo_demo_key_readonly") is None
         conn.close()
