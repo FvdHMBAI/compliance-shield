@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DSGVO Shield - PII Classification API for European Text</title>
+<title>GDPR Shield - PII Classification API for European Text</title>
 <meta name="description" content="Three-tier deterministic PII classification API hosted in Germany. 10 European country modules, documented limits, and no input-text retention.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%2316A34A' d='M32 3 55 12v17c0 15-9 26-23 32C18 55 9 44 9 29V12z'/%3E%3Cpath fill='white' d='m21 31 7 7 16-17 4 4-20 21-11-11z'/%3E%3C/svg%3E">
 <script defer src="https://stats.golfclub-app.de/getinfo" data-website-id="0d4b013d-7480-4907-a716-639caf7da9a3" data-domains="shield.promptandbuild.de" data-do-not-track="true" data-exclude-search="true" data-exclude-hash="true"></script>
@@ -192,6 +192,42 @@
     max-width: 50ch;
     margin-bottom: 2.5rem;
   }
+  .product-demo {
+    background: var(--ground-alt);
+  }
+  .product-demo-frame {
+    overflow: hidden;
+    border: 1px solid rgba(45,42,38,0.14);
+    border-radius: 10px;
+    background: #11100e;
+    box-shadow: 0 22px 60px rgba(45,42,38,0.16);
+  }
+  .product-demo-frame video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #11100e;
+  }
+  .product-demo-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+  .product-demo-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    background: var(--ink);
+    color: var(--ground);
+    padding: 0.78rem 1.15rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .product-demo-cta:hover { opacity: 0.9; text-decoration: none; }
+  .product-demo-note { color: var(--ink-faint); font-size: 0.78rem; }
 
   /* Problem */
   .problem-grid {
@@ -526,6 +562,8 @@
     .hero-install { flex-direction: column; }
     .hero-install code { border-radius: 4px 4px 0 0; }
     .hero-install a { border-radius: 0 0 4px 4px; justify-content: center; padding: 0.6rem; }
+    .product-demo-actions { align-items: stretch; flex-direction: column; }
+    .product-demo-cta { width: 100%; }
     .evidence-grid { grid-template-columns: 1fr 1fr; }
     .pricing-grid { grid-template-columns: 1fr; }
     .comparison { font-size: 0.75rem; }
@@ -537,7 +575,7 @@
 
 <nav class="nav">
   <div class="nav-inner">
-    <div class="nav-mark"><span>DSGVO</span> SHIELD</div>
+    <div class="nav-mark"><span>GDPR</span> SHIELD</div>
     <div class="nav-links">
       <a href="#how-it-works">How it works</a>
       <a href="#countries">Countries</a>
@@ -551,7 +589,7 @@
 <div class="hero">
   <div class="hero-eyebrow">Available now &middot; Deterministic &middot; Hosted in Germany</div>
   <h1>Detect European personal data before it leaves your workflow.</h1>
-  <p class="hero-sub">DSGVO Shield adds a personal-data classification gate to any LLM, AI agent, or text workflow that sends text through its HTTP API. It classifies IBANs, tax IDs, national identifiers, credentials, and review-worthy patterns across 10 European countries. No LLM calls. No input-text retention.</p>
+  <p class="hero-sub">GDPR Shield adds a personal-data classification gate to any LLM, AI agent, or text workflow that sends text through its HTTP API. It classifies IBANs, tax IDs, national identifiers, credentials, and review-worthy patterns across 10 European countries. No LLM calls. No input-text retention.</p>
   <div class="hero-install">
     <code><span class="prompt">$</span> curl -X POST shield.promptandbuild.de/v2/classify</code>
     <a href="#pricing">Start for 29 EUR</a>
@@ -585,6 +623,24 @@
     </div>
   </div>
 </div>
+
+<section id="product-demo" class="product-demo">
+  <div class="wrap">
+    <div class="sec-eyebrow">28-second product demo</div>
+    <h2 class="sec-title">See GDPR Shield classify sensitive text.</h2>
+    <p class="sec-desc">Watch the API identify European personal-data patterns, return a clear decision, and keep the original text out of logs and storage.</p>
+    <div class="product-demo-frame">
+      <video controls preload="metadata" playsinline poster="/assets/gdpr-shield-product-demo-poster.jpg" aria-label="GDPR Shield product demonstration with English narration">
+        <source src="/assets/gdpr-shield-product-demo.mp4" type="video/mp4">
+        Your browser does not support embedded video. <a href="/assets/gdpr-shield-product-demo.mp4">Download the product demo</a>.
+      </video>
+    </div>
+    <div class="product-demo-actions">
+      <a class="product-demo-cta" href="#pricing">Start with GDPR Shield</a>
+      <span class="product-demo-note">Voice included. Press play when you are ready.</span>
+    </div>
+  </div>
+</section>
 
 <section id="evidence">
   <div class="wrap">
@@ -625,7 +681,7 @@
 <section id="usecases" class="tiers-section">
   <div class="wrap">
     <div class="sec-eyebrow">Use cases</div>
-    <h2 class="sec-title">Where teams use DSGVO Shield</h2>
+    <h2 class="sec-title">Where teams use GDPR Shield</h2>
     <p class="sec-desc">Add a single API call to your pipeline. The response tells you whether the text contains personal data and what kind.</p>
     <div class="usecase-grid">
       <div class="usecase-item">
@@ -675,7 +731,7 @@
 
 <section id="why">
   <div class="wrap">
-    <div class="sec-eyebrow">Why DSGVO Shield</div>
+    <div class="sec-eyebrow">Why GDPR Shield</div>
     <h2 class="sec-title">What makes this different</h2>
     <p class="sec-desc">Built for teams that process European text and need to know what's in it before it moves downstream.</p>
     <div class="why-grid">
@@ -785,7 +841,7 @@
     <h2 class="sec-title">Managed European detection without building a DLP platform.</h2>
     <p class="sec-desc">Shield is intentionally narrower than a full enterprise DLP suite and easier to adopt than operating and tuning a generic open-source toolkit.</p>
     <table class="comparison">
-      <thead><tr><th>Capability</th><th>Generic cloud PII API</th><th>Self-hosted toolkit</th><th>DSGVO Shield</th></tr></thead>
+      <thead><tr><th>Capability</th><th>Generic cloud PII API</th><th>Self-hosted toolkit</th><th>GDPR Shield</th></tr></thead>
       <tbody>
         <tr><td>Ready-to-use managed API</td><td class="yes">Yes</td><td>Customer operated</td><td class="yes">Yes</td></tr>
         <tr><td>Ten European country modules</td><td>Varies</td><td>Requires configuration</td><td class="yes">Included</td></tr>
@@ -896,9 +952,9 @@ curl -X POST https://shield.promptandbuild.de/v2/classify \
 </section>
 
 <footer>
-  <p>DSGVO Shield by <a href="https://promptandbuild.de">Prompt &amp; Build</a> &middot; Pair it with <a href="https://guardrail.promptandbuild.de">GuardRail</a> for action security</p>
+  <p>GDPR Shield by <a href="https://promptandbuild.de">Prompt &amp; Build</a> &middot; Pair it with <a href="https://guardrail.promptandbuild.de">GuardRail</a> for action security</p>
   <p style="margin-top:0.3rem"><a href="https://frederikvonderheyden.de/impressum/" target="_blank" rel="noopener">Legal Notice</a> &middot; <a href="/datenschutz">Privacy Policy</a></p>
-  <p class="disclaimer">DSGVO Shield is a text classification tool. It helps identify patterns that may indicate personal data, but it is not a legal compliance solution and does not guarantee detection of all personal data. The classification results are informational and do not constitute legal advice. You are responsible for how you use and act on the results.</p>
+  <p class="disclaimer">GDPR Shield is a text classification tool. It helps identify patterns that may indicate personal data, but it is not a legal compliance solution and does not guarantee detection of all personal data. The classification results are informational and do not constitute legal advice. You are responsible for how you use and act on the results.</p>
 </footer>
 
 </body>
