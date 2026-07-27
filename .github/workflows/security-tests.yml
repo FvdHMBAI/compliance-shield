@@ -1,0 +1,31 @@
+name: security-tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python3 engine/test_engine.py
+      - run: python3 engine/test_pentest.py
+      - run: python3 engine/test_unicode_adversarial.py
+      - run: python3 engine/red_team_benchmark.py
+      - run: python3 api/test_db.py
+      - run: python3 api/test_security.py
+      - run: python3 api/test_server_security.py
+      - run: python3 api/test_startup_security.py

@@ -73,7 +73,7 @@ ANREDE_AUSNAHMEN = {
     "kollegen", "kolleginnen", "freunde", "freundinnen", "mitglieder",
     "gaeste", "gäste", "teilnehmer", "teilnehmerinnen", "zuschauer",
     "leute", "alle", "zusammen", "miteinander",
-    "grüße", "gruesse", "wuensche", "wünsche",
+    "grüße", "gruesse", "wuensche", "wünsche", "doktor",
 }
 
 FELD_MUSTER = re.compile(

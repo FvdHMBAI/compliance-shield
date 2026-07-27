@@ -38,8 +38,12 @@ validation algorithms differ.
 ```bash
 python3 engine/test_engine.py
 python3 engine/test_pentest.py
+python3 engine/test_unicode_adversarial.py
+python3 engine/red_team_benchmark.py
 python3 api/test_db.py
 python3 api/test_security.py
+python3 api/test_server_security.py
+python3 api/test_startup_security.py
 ```
 
 The engine suite currently contains 400 deterministic cases, including
@@ -47,6 +51,9 @@ positive detections, invalid checksums, false-positive resistance, mixed
 country input, boundary cases, and realistic technical text. This suite is a
 regression corpus, not an independent accuracy benchmark. Production adoption
 should include a representative, labeled sample from the intended use case.
+The separate internal red-team benchmark contains 60 synthetic hard cases and
+currently reports precision 0.903, recall 0.966, and F1 0.933. These figures
+are reproducible engineering evidence, not an external certification.
 
 ## Deployment requirements
 
