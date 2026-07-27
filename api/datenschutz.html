@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>Privacy — DSGVO Shield</title>
+<script>
+  if (new URLSearchParams(window.location.search).get('analytics') === 'off') {
+    localStorage.setItem('umami.disabled', '1');
+  }
+</script>
+<script defer src="https://stats.golfclub-app.de/getinfo" data-website-id="0d4b013d-7480-4907-a716-639caf7da9a3" data-domains="shield.promptandbuild.de" data-do-not-track="true" data-exclude-search="true" data-exclude-hash="true"></script>
 <style>
   :root {
     --ground: #FAF8F5;
@@ -214,8 +220,10 @@
   </ul>
   <p><strong>Retention schedule:</strong> 30 days. Deletion is performed through log rotation and operational maintenance.</p>
 
-  <h2>7. No cookies or tracking tools</h2>
-  <p>DSGVO Shield uses <strong>no cookies</strong>, tracking, or web analytics tools. No third-party scripts are embedded.</p>
+  <h2>7. Privacy-friendly web analytics</h2>
+  <p>DSGVO Shield uses self-hosted Umami Analytics to understand aggregate website usage. Umami is operated on our servers in Germany, sets <strong>no cookies</strong>, creates no cross-site profiles, and does not transmit analytics data to Umami Software.</p>
+  <p>We process page views, referrer, approximate device and browser information, and country derived from the IP address. The IP address is used only to process the request and is not stored in the analytics database. Session replay is disabled. Submitted API text, key request contents, form fields, URL query parameters, and URL fragments are not collected by analytics. Aggregate analytics records are retained for no more than 24 months.</p>
+  <p>The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to evaluate the reach and usability of this website. You may object to this processing by enabling your browser's Do Not Track setting or by using our <a href="/datenschutz?analytics=off">analytics opt-out</a>. The opt-out is stored locally in your browser.</p>
 
   <h2>8. International transfers</h2>
   <p>The classification API and its content processing run on servers in Germany. Payment and email delivery use the providers named in the relevant contract and data processing terms. Their processing must be assessed separately and is not represented as free of third-country transfers.</p>
