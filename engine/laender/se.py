@@ -62,7 +62,31 @@ ANREDE_MUSTER = re.compile(
     r"(?i)\b(?:herr|fru|k[aä]ra|b[aä]ste|[aä]rade|"
     r"dr\.?|prof\.?)\s+"
     r"([A-ZÅÄÖÀÿ][a-zåäöà-ÿ]{2,}(?:-[A-ZÅÄÖÀÿ][a-zåäöà-ÿ]+)*)")
-ANREDE_AUSNAHMEN = {"herr", "fru", "kund", "laesare", "vaen", "kollega"}
+ANREDE_AUSNAHMEN = {
+    "herr", "fru", "kund", "laesare", "vaen", "kollega",
+    "kollegor", "vänner", "medlemmar", "deltagare", "alla",
+    "gäster", "åhörare", "medarbetare",
+}
+
+KEINE_NAMEN = {
+    "god", "morgon", "kära", "kara", "bästa", "baste", "ärade",
+    "hej", "hallå", "tack", "mycket", "alla", "hela",
+    "den", "det", "denna", "detta", "dessa",
+    "min", "mitt", "mina", "din", "ditt", "dina",
+    "sin", "sitt", "sina", "vår", "vårt", "våra",
+    "inte", "också", "bara", "redan", "ganska", "mycket",
+    "stor", "stora", "liten", "lilla", "små",
+    "ny", "nya", "nytt", "gammal", "gamla", "gammalt",
+    "första", "andra", "tredje", "sista", "nästa", "förra",
+    "stockholm", "göteborg", "malmö", "uppsala", "linköping",
+    "västerås", "örebro", "norrköping", "helsingborg", "jönköping",
+    "januari", "februari", "mars", "april", "maj", "juni",
+    "juli", "augusti", "september", "oktober", "november", "december",
+    "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag",
+    "projekt", "system", "kontor", "möte", "rapport", "plan",
+    "grupp", "avdelning", "företag", "organisation",
+    "vanliga", "vänliga", "hälsningar",
+}
 
 FELD_MUSTER = re.compile(
     r"(?i)(?:^|[|,;])\s*(?:namn|f[oö]rnamn|efternamn|full_name|kontakt|mottagare|avs[aä]ndare"

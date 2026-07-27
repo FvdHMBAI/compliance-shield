@@ -68,7 +68,13 @@ ANREDE_MUSTER = re.compile(
     r"(?:(?:herr|frau|hr\.|fr\.)\s+)?"
     r"(?:(?:dr|prof)\.\s+)?"
     r"([A-ZÄÖÜ][a-zäöüß]{2,}(?:-[A-ZÄÖÜ][a-zäöüß]+)*)")
-ANREDE_AUSNAHMEN = {"herr", "frau", "damen", "herren", "kunde", "kundin", "welt", "leser", "team"}
+ANREDE_AUSNAHMEN = {
+    "herr", "frau", "damen", "herren", "kunde", "kundin", "welt", "leser", "team",
+    "kollegen", "kolleginnen", "freunde", "freundinnen", "mitglieder",
+    "gaeste", "gäste", "teilnehmer", "teilnehmerinnen", "zuschauer",
+    "leute", "alle", "zusammen", "miteinander",
+    "grüße", "gruesse", "wuensche", "wünsche",
+}
 
 FELD_MUSTER = re.compile(
     r"(?i)(?:^|[|,;])\s*(?:name|vorname|nachname|full_name|kontakt|empf(?:ae|ä)nger|absender"
@@ -89,10 +95,27 @@ KEINE_NAMEN = {
     "für", "gegen", "ohne", "durch", "wegen", "trotz", "während", "gemäß",
     "ich", "wir", "sie", "ihr", "uns", "ihm", "ihn", "mir",
     "nicht", "auch", "nur", "noch", "schon", "sehr", "hier", "dort", "heute", "morgen", "gestern",
-    "alle", "viele", "diese", "jede", "jeder", "jedes", "meine", "seine", "ihre", "unsere",
+    "alle", "viele", "diese", "dieser", "dieses", "diesem", "diesen",
+    "jede", "jeder", "jedes", "jedem", "jeden",
+    "mein", "meine", "meiner", "meinem", "meinen", "meines",
+    "sein", "seine", "seiner", "seinem", "seinen", "seines",
+    "ihre", "ihrer", "ihrem", "ihren", "ihres",
+    "unser", "unsere", "unserem", "unseren", "unserer", "unseres",
+    "euer", "eure", "eurem", "euren", "eurer", "eures",
     "aber", "oder", "und", "wenn", "weil", "dass", "obwohl", "damit", "als", "wie",
-    "bitte", "danke", "hallo", "guten", "gute", "guter", "gutes",
-    "neue", "neuer", "neues", "alten", "alter", "altes",
+    "bitte", "danke", "vielen", "dank", "herzlich", "herzlichen", "herzliche",
+    "hallo", "guten", "gute", "guter", "gutes", "gutem", "guten",
+    "schoen", "schoene", "schoener", "schoenes",
+    "schöne", "schöner", "schönes",
+    "gruesse", "grüße", "gruss", "gruß",
+    "neue", "neuer", "neues", "neuem", "neuen",
+    "alten", "alter", "altes", "altem",
+    "erste", "erster", "erstes", "zweite", "zweiter", "drittes",
+    "grosse", "große", "grosser", "großer", "grosses", "großes",
+    "kleine", "kleiner", "kleines",
+    "weitere", "weiterer", "weiteres",
+    "letzte", "letzter", "letztes",
+    "naechste", "nächste", "nächster", "nächstes",
     "berlin", "hamburg", "münchen", "köln", "frankfurt", "stuttgart", "düsseldorf",
     "dortmund", "essen", "leipzig", "bremen", "dresden", "hannover", "nürnberg",
     "wien", "zürich", "bern", "basel", "genf", "graz", "linz", "salzburg",
@@ -100,7 +123,15 @@ KEINE_NAMEN = {
     "september", "oktober", "november", "dezember",
     "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag",
     "projekt", "system", "server", "daten", "datenbank", "service", "version",
+    "buero", "büro", "firma", "unternehmen", "abteilung", "standort", "filiale",
+    "gruppe", "verein", "verband", "stiftung", "institut", "agentur",
+    "angebot", "auftrag", "vertrag", "rechnung", "bestellung", "lieferung",
+    "termin", "sitzung", "besprechung", "meeting", "workshop", "webinar",
+    "bericht", "analyse", "konzept", "entwurf", "planung", "umsetzung",
+    "ergebnis", "bewertung", "pruefung", "kontrolle", "freigabe",
     "liebe", "lieber", "lieben", "team", "kunde", "kundin",
+    "kollege", "kollegin", "leiter", "leiterin", "chef", "chefin",
+    "inhaber", "inhaberin", "geschaeftsfuehrer", "vorstand",
 }
 
 ANSCHRIFT_MUSTER = re.compile(

@@ -53,7 +53,15 @@ ANREDE_MUSTER = re.compile(
     r"(?:(?:herr|frau|hr\.|fr\.)\s+)?"
     r"(?:(?:dr|prof|mag)\.\s+)?"
     r"([A-ZÄÖÜ][a-zäöüß]{2,}(?:-[A-ZÄÖÜ][a-zäöüß]+)*)")
-ANREDE_AUSNAHMEN = {"herr", "frau", "damen", "herren", "kunde", "kundin", "welt", "leser", "team"}
+ANREDE_AUSNAHMEN = {
+    "herr", "frau", "damen", "herren", "kunde", "kundin", "welt", "leser", "team",
+    "kollegen", "kolleginnen", "freunde", "freundinnen", "mitglieder",
+    "gaeste", "gäste", "teilnehmer", "teilnehmerinnen", "zuschauer",
+    "leute", "alle", "zusammen", "miteinander",
+    "grüße", "gruesse", "wuensche", "wünsche",
+}
+
+from laender.de import KEINE_NAMEN
 
 FELD_MUSTER = re.compile(
     r"(?i)(?:^|[|,;])\s*(?:name|vorname|nachname|full_name|kontakt|empf(?:ae|ä)nger|absender"
