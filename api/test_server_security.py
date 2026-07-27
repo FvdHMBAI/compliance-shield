@@ -134,6 +134,20 @@ def test_health_and_request_size():
     assert asyncio.run(chunked_request()).status_code == 413
 
 
+def test_homepage_assets_are_served_without_path_traversal():
+    video = client.get("/assets/gdpr-shield-product-demo.mp4")
+    assert video.status_code == 200
+    assert video.headers["content-type"] == "video/mp4"
+    assert len(video.content) > 1_000_000
+
+    poster = client.get("/assets/gdpr-shield-product-demo-poster.jpg")
+    assert poster.status_code == 200
+    assert poster.headers["content-type"] == "image/jpeg"
+
+    traversal = client.get("/assets/../server.py")
+    assert traversal.status_code == 404
+
+
 def test_proxy_chain_uses_nearest_untrusted_hop():
     response = client.post(
         "/v2/classify",
@@ -491,6 +505,7 @@ def test_logs_contain_no_raw_key_or_input_text():
 if __name__ == "__main__":
     try:
         test_health_and_request_size()
+        test_homepage_assets_are_served_without_path_traversal()
         test_proxy_chain_uses_nearest_untrusted_hop()
         test_auth_ban_is_persistent()
         test_quota_persists_and_stats_does_not_consume_calls()
