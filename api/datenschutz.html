@@ -159,7 +159,7 @@
   <ul>
     <li>Kontaktdaten (Name, E-Mail bei Key-Anfrage)</li>
     <li>Nutzungsdaten (API-Aufrufe, Zeitstempel, Textlänge)</li>
-    <li>Meta-/Kommunikationsdaten (IP-Adresse, Browser-Info)</li>
+    <li>Meta-/Kommunikationsdaten (pseudonymisierte Sicherheitsreferenz, Browser-Info)</li>
   </ul>
 
   <h3>Betroffene Personen</h3>
@@ -181,14 +181,15 @@
 
   <table>
     <tr><th>Datenart</th><th>Zweck</th><th>Speicherdauer</th></tr>
-    <tr><td>API-Key</td><td>Authentifizierung, Rate-Limiting</td><td>Bis Widerruf</td></tr>
+    <tr><td>API-Key</td><td>Authentifizierung</td><td>Bis Vertragsende oder Widerruf</td></tr>
+    <tr><td>Key-/IP-Fingerprints</td><td>Rate-Limiting, Missbrauchsschutz</td><td>7 Tage</td></tr>
     <tr><td>Request-ID</td><td>Nachvollziehbarkeit</td><td>90 Tage</td></tr>
     <tr><td>Klassifikationsstufe</td><td>Audit-Log</td><td>90 Tage</td></tr>
     <tr><td>Textlänge (Bytes)</td><td>Nutzungsstatistik</td><td>90 Tage</td></tr>
     <tr><td>Antwortzeit (ms)</td><td>Performance-Monitoring</td><td>90 Tage</td></tr>
   </table>
 
-  <p><strong>Wichtig:</strong> Der übermittelte Text selbst wird <strong>nicht gespeichert</strong>. Es werden ausschließlich die Klassifikationsergebnisse (Stufe, Kategorien) und Metadaten (Textlänge, Antwortzeit) protokolliert. Die Verarbeitung erfolgt ausschließlich im Arbeitsspeicher.</p>
+  <p><strong>Wichtig:</strong> Der übermittelte Text selbst wird <strong>nicht gespeichert</strong>. Es werden ausschließlich die Klassifikationsergebnisse (Stufe, Kategorien) und Metadaten (Textlänge, Antwortzeit) protokolliert. Die Verarbeitung erfolgt ausschließlich im Arbeitsspeicher. Für Missbrauchsschutz verwendete IP- und Key-Bezüge werden vor der Speicherung mit einem installationsgebundenen HMAC pseudonymisiert.</p>
 
   <h2>5. Key-Anfrage (Kontaktformular)</h2>
   <p>Bei Anforderung eines API-Keys werden verarbeitet:</p>
@@ -216,17 +217,21 @@
   <p>DSGVO Shield verwendet <strong>keine Cookies</strong>, kein Tracking, keine Webanalyse-Tools. Es werden keine Drittanbieter-Scripts eingebunden.</p>
 
   <h2>8. Drittländertransfer</h2>
-  <p>Alle Daten werden ausschließlich auf Servern in Deutschland (Hetzner, Nürnberg/Falkenstein) verarbeitet. Es findet <strong>kein Transfer in Drittländer</strong> statt.</p>
+  <p>Die Klassifikations-API und ihre Inhaltsverarbeitung werden auf Servern in Deutschland betrieben. Für Zahlung und E-Mail-Zustellung werden die jeweils im Vertrag und in der Auftragsverarbeitung benannten Anbieter eingesetzt; deren Verarbeitung ist getrennt zu prüfen und wird nicht pauschal als drittlandfrei zugesichert.</p>
 
-  <h2>9. Speicherdauer</h2>
+  <h2>9. Auftragsverarbeitung</h2>
+  <p>Bei geschäftlicher Nutzung, bei der Texte im Auftrag klassifiziert werden, stellen wir auf Anfrage einen Vertrag zur Auftragsverarbeitung (AVV/DPA) bereit. Verantwortlichkeiten, Weisungen, technische und organisatorische Maßnahmen sowie Löschfristen werden darin festgelegt.</p>
+
+  <h2>10. Speicherdauer</h2>
   <table>
     <tr><th>Datenart</th><th>Dauer</th></tr>
     <tr><td>API-Audit-Logs</td><td>90 Tage</td></tr>
+    <tr><td>Pseudonymisierte Abuse-Fingerprints</td><td>7 Tage</td></tr>
     <tr><td>Key-Anfragen</td><td>Max. 6 Monate</td></tr>
     <tr><td>Server-Logs</td><td>30 Tage</td></tr>
   </table>
 
-  <h2>10. Ihre Rechte</h2>
+  <h2>11. Ihre Rechte</h2>
   <p>Sie haben folgende Rechte bezüglich Ihrer personenbezogenen Daten:</p>
   <ul>
     <li><strong>Auskunft</strong> (Art. 15 DSGVO)</li>
@@ -239,10 +244,10 @@
     <li><strong>Beschwerde bei Aufsichtsbehörde</strong> — LDI NRW, Kavalleriestraße 2-4, 40213 Düsseldorf</li>
   </ul>
 
-  <h2>11. SSL/TLS-Verschlüsselung</h2>
+  <h2>12. SSL/TLS-Verschlüsselung</h2>
   <p>Alle Verbindungen zur Website und API sind TLS-verschlüsselt (HTTPS). Unverschlüsselte Verbindungen werden automatisch weitergeleitet.</p>
 
-  <h2>12. Änderungen</h2>
+  <h2>13. Änderungen</h2>
   <p>Diese Datenschutzerklärung kann bei Bedarf aktualisiert werden. Die aktuelle Fassung ist stets unter dieser URL verfügbar.</p>
 </div>
 

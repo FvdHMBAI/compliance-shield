@@ -10,7 +10,7 @@ def test_init_seeds():
     with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
         path = f.name
     try:
-        conn = init_db(path)
+        conn = init_db(path, seed_test_keys=True)
         assert get_key(conn, "dsgvo_test_key_001") is not None
         assert get_key(conn, "dsgvo_test_key_001")["limit"] == 10000
         assert get_key(conn, "dsgvo_demo_key_readonly") is not None
@@ -24,7 +24,7 @@ def test_create_and_get():
     with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
         path = f.name
     try:
-        conn = init_db(path)
+        conn = init_db(path, seed_test_keys=True)
         key = create_key(conn, "test@example.com", "cus_123", "sub_123", 1000)
         assert key.startswith("dsgvo_sk_live_")
         assert len(key) == 46
@@ -41,7 +41,7 @@ def test_deactivate():
     with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
         path = f.name
     try:
-        conn = init_db(path)
+        conn = init_db(path, seed_test_keys=True)
         key = create_key(conn, "test@example.com", "cus_123", "sub_456", 1000)
         assert get_key(conn, key) is not None
         assert deactivate_key(conn, "sub_456") is True
@@ -56,7 +56,7 @@ def test_unknown_key():
     with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
         path = f.name
     try:
-        conn = init_db(path)
+        conn = init_db(path, seed_test_keys=True)
         assert get_key(conn, "nonexistent_key") is None
         conn.close()
     finally:

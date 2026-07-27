@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSGVO Shield - PII Classification API for European Text</title>
-<meta name="description" content="Three-tier PII classification API for European text. 10 countries, mathematical validation, sub-millisecond. No data leaves your infrastructure.">
+<meta name="description" content="Three-tier deterministic PII classification API hosted in Germany. 10 European country modules, documented limits, and no input-text retention.">
 <style>
   @font-face {
     font-family: 'Narrow';
@@ -501,9 +501,9 @@
 </nav>
 
 <div class="hero">
-  <div class="hero-eyebrow">API-first &middot; Sub-millisecond &middot; 10 countries</div>
+  <div class="hero-eyebrow">API-first &middot; Deterministic &middot; 10 country modules</div>
   <h1>Find personal data in text before it leaks</h1>
-  <p class="hero-sub">A classification API that scans European text for personal identifiers. IBANs, tax IDs, national ID numbers across 10 countries. Mathematical checksum validation, not guesswork. Your data never leaves your infrastructure.</p>
+  <p class="hero-sub">A classification API hosted in Germany that scans European text for personal identifiers. IBANs, tax IDs, and national ID numbers across 10 countries. Input text is processed in memory and is not retained.</p>
   <div class="hero-install">
     <code><span class="prompt">$</span> curl -X POST shield.promptandbuild.de/v1/classify</code>
     <a href="#api">API Docs</a>
@@ -527,7 +527,7 @@
   <span class="sicher">SICHER</span> <span class="cat">PESEL, PERSON_ANREDE</span>
 
 <span class="lbl">shield $</span> <span class="cmd">"Docker nginx traefik deployment log"</span>
-  <span class="frei">FREI</span> <span class="cat">Machine text suppressed</span>
+  <span class="frei">FREI</span> <span class="cat">No configured identifier detected</span>
 
 <span class="lbl">shield $</span> <span class="cmd">"NIF: 123456789, Rua Augusta 234"</span>
   <span class="sicher">SICHER</span> <span class="cat">NIF, ANSCHRIFT_VERMUTET</span>
@@ -598,14 +598,14 @@
       </div>
       <div class="tier-item tier-frei">
         <h3>FREI (clear)</h3>
-        <p>No personal data detected. Technical logs, code, git metadata, and boilerplate templates are actively suppressed to reduce noise.</p>
+        <p>No configured identifier was detected. This is not proof that the text contains no personal data; choose a policy that matches your risk.</p>
       </div>
     </div>
 
     <div class="stats">
       <div class="stat-item"><div class="stat-num">10</div><div class="stat-label">Countries</div></div>
       <div class="stat-item"><div class="stat-num">400</div><div class="stat-label">Test cases</div></div>
-      <div class="stat-item"><div class="stat-num">&lt;1</div><div class="stat-label">ms latency</div></div>
+      <div class="stat-item"><div class="stat-num">3</div><div class="stat-label">Decision tiers</div></div>
       <div class="stat-item"><div class="stat-num">0</div><div class="stat-label">External calls</div></div>
     </div>
   </div>
@@ -618,8 +618,8 @@
     <p class="sec-desc">Built for teams that process European text and need to know what's in it before it moves downstream.</p>
     <div class="why-grid">
       <div class="why-item">
-        <h3>Your data stays with you</h3>
-        <p>The API runs on our infrastructure, but we do not store, log, or inspect your input text. The classification happens in memory and the result is returned. No training, no retention.</p>
+        <h3>No input-text retention</h3>
+        <p>The managed API runs on German infrastructure. Input text is processed in memory and is not written to application logs or the database. Metadata is pseudonymized for security and billing. An AVV/DPA is available for business customers.</p>
       </div>
       <div class="why-item">
         <h3>Math, not AI guesswork</h3>
@@ -630,8 +630,8 @@
         <p>Each country module knows its own ID formats, address patterns, and salutation conventions. Not a generic regex list, but country-specific detection logic covering 10 EU/EEA countries.</p>
       </div>
       <div class="why-item">
-        <h3>Sub-millisecond response</h3>
-        <p>No LLM inference, no network calls to third parties. Pure pattern matching and checksum validation. Typical response time is under 0.5ms, so it works inline in real-time pipelines.</p>
+        <h3>Predictable local engine</h3>
+        <p>No LLM inference and no third-party classifier calls. The engine uses deterministic patterns and checksum functions; end-to-end latency still depends on your network and deployment region.</p>
       </div>
     </div>
   </div>
@@ -641,7 +641,7 @@
   <div class="wrap">
     <div class="sec-eyebrow">Coverage</div>
     <h2 class="sec-title">10 countries, real validation</h2>
-    <p class="sec-desc">Each country has its own identifier formats and checksums. Every module implements the actual validation algorithm, not just a regex match on the format.</p>
+    <p class="sec-desc">Each country module combines format rules, context checks, and the applicable validation algorithms. Not every data category has a mathematical checksum; uncertain matches are returned as PRUEFEN.</p>
     <div class="countries-grid">
       <div class="country-item">
         <span class="country-flag">&#127465;&#127466;</span>
@@ -770,7 +770,9 @@ curl -X POST https://shield.promptandbuild.de/v1/classify \
       <ul class="pricing-features">
         <li>1,000 classifications / day</li>
         <li>All 10 countries</li>
-        <li>Sub-millisecond latency</li>
+        <li>Deterministic engine without LLM calls</li>
+        <li>No input-text retention</li>
+        <li>AVV/DPA available for business use</li>
         <li>Email support</li>
         <li>Cancel anytime</li>
       </ul>
