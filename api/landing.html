@@ -506,10 +506,10 @@
   <h1>Find personal data in text before it leaks</h1>
   <p class="hero-sub">A classification API hosted in Germany that scans European text for personal identifiers. IBANs, tax IDs, and national ID numbers across 10 countries. Input text is processed in memory and is not retained.</p>
   <div class="hero-install">
-    <code><span class="prompt">$</span> curl -X POST shield.promptandbuild.de/v1/classify</code>
+    <code><span class="prompt">$</span> curl -X POST shield.promptandbuild.de/v2/classify</code>
     <a href="#api">API Docs</a>
   </div>
-  <p class="hero-compat">IBAN &middot; Tax ID &middot; PESEL &middot; Personnummer &middot; NIF &middot; Rijksregister &middot; DNI &middot; Codice Fiscale</p>
+  <p class="hero-compat">IBAN &middot; Tax ID &middot; BSN &middot; Personnummer &middot; NIF &middot; Rijksregister &middot; PESEL &middot; Codice Fiscale</p>
 </div>
 
 <div class="demo-wrap">
@@ -519,22 +519,22 @@
     </div>
     <div class="demo-body">
 <span class="lbl">shield $</span> <span class="cmd">"Herr Mueller, IBAN DE89370400440532013000"</span>
-  <span class="sicher">SICHER</span> <span class="cat">IBAN, PERSON_ANREDE</span>
+  <span class="detected">DETECTED</span> <span class="cat">IBAN, PERSON_SALUTATION</span>
 
 <span class="lbl">shield $</span> <span class="cmd">"Mozartstrasse 5, 1010 Wien"</span>
-  <span class="pruefen">PRUEFEN</span> <span class="cat">ANSCHRIFT_VERMUTET</span>
+  <span class="review">REVIEW</span> <span class="cat">SUSPECTED_ADDRESS</span>
 
 <span class="lbl">shield $</span> <span class="cmd">"Pan Kowalski, PESEL 44051401458"</span>
-  <span class="sicher">SICHER</span> <span class="cat">PESEL, PERSON_ANREDE</span>
+  <span class="detected">DETECTED</span> <span class="cat">PERSONAL_ID_NUMBER, PERSON_SALUTATION</span>
 
 <span class="lbl">shield $</span> <span class="cmd">"Docker nginx traefik deployment log"</span>
-  <span class="frei">FREI</span> <span class="cat">No configured identifier detected</span>
+  <span class="frei">CLEAR</span> <span class="cat">No configured identifier detected</span>
 
 <span class="lbl">shield $</span> <span class="cmd">"NIF: 123456789, Rua Augusta 234"</span>
-  <span class="sicher">SICHER</span> <span class="cat">NIF, ANSCHRIFT_VERMUTET</span>
+  <span class="detected">DETECTED</span> <span class="cat">TAX_ID, SUSPECTED_ADDRESS</span>
 
 <span class="lbl">shield $</span> <span class="cmd">"ghp_ABCDEFghijKLMNopqrSTUVwxyz123456"</span>
-  <span class="sicher">SICHER</span> <span class="cat">ZUGANGSDATEN</span>
+  <span class="detected">DETECTED</span> <span class="cat">CREDENTIALS</span>
     </div>
   </div>
 </div>
@@ -569,7 +569,7 @@
     <div class="usecase-grid">
       <div class="usecase-item">
         <h3>CI/CD guardrail</h3>
-        <p>Scan AI agent outputs before they reach production. Flag text classified as SICHER for human review. Automate what you can, escalate what you must.</p>
+        <p>Scan AI agent outputs before they reach production. Flag text classified as DETECTED for human review. Automate what you can, escalate what you must.</p>
       </div>
       <div class="usecase-item">
         <h3>Log sanitization</h3>
@@ -590,15 +590,15 @@
     <p class="sec-desc">Every text is classified into one of three tiers. Mathematical checksums (Mod97, Luhn, Elfproef) validate identifiers. Humans only review what the system marks as uncertain.</p>
     <div class="tiers-grid">
       <div class="tier-item tier-sicher">
-        <h3>SICHER (confirmed)</h3>
+        <h3>DETECTED (confirmed)</h3>
         <p>Contains verified personal data. IBAN validated via Mod97, credit card via Luhn, tax ID via country-specific checksum. High confidence.</p>
       </div>
       <div class="tier-item tier-pruefen">
-        <h3>PRUEFEN (review)</h3>
+        <h3>REVIEW (review)</h3>
         <p>Potentially contains personal data. Two capitalized words in sequence, address-like patterns without full context. Flagged for human decision.</p>
       </div>
       <div class="tier-item tier-frei">
-        <h3>FREI (clear)</h3>
+        <h3>CLEAR (clear)</h3>
         <p>No configured identifier was detected. This is not proof that the text contains no personal data; choose a policy that matches your risk.</p>
       </div>
     </div>
@@ -642,7 +642,7 @@
   <div class="wrap">
     <div class="sec-eyebrow">Coverage</div>
     <h2 class="sec-title">10 countries, real validation</h2>
-    <p class="sec-desc">Each country module combines format rules, context checks, and the applicable validation algorithms. Not every data category has a mathematical checksum; uncertain matches are returned as PRUEFEN.</p>
+    <p class="sec-desc">Each country module combines format rules, context checks, and the applicable validation algorithms. Not every data category has a mathematical checksum; uncertain matches are returned as REVIEW.</p>
     <div class="countries-grid">
       <div class="country-item">
         <span class="country-flag">&#127465;&#127466;</span>
@@ -655,7 +655,7 @@
         <span class="country-flag">&#127467;&#127479;</span>
         <div class="country-info">
           <h3>France</h3>
-          <p><span class="type-tag">Mod97</span> NIR, SIRET, Carte Vitale, CNI</p>
+          <p><span class="type-tag">Mod97</span> social security number, business registration, health insurance card, identity card</p>
         </div>
       </div>
       <div class="country-item">
@@ -669,7 +669,7 @@
         <span class="country-flag">&#127466;&#127480;</span>
         <div class="country-info">
           <h3>Spain</h3>
-          <p><span class="type-tag">Mod23</span> DNI/NIE, CIF, NSS, passport</p>
+          <p><span class="type-tag">Mod23</span> DNI/NIE, corporate tax ID, social security number, passport</p>
         </div>
       </div>
       <div class="country-item">
@@ -683,14 +683,14 @@
         <span class="country-flag">&#127477;&#127473;</span>
         <div class="country-info">
           <h3>Poland</h3>
-          <p><span class="type-tag">Weighted</span> PESEL, NIP, REGON, ID card</p>
+          <p><span class="type-tag">Weighted</span> PESEL, NIP, REGON, identity card</p>
         </div>
       </div>
       <div class="country-item">
         <span class="country-flag">&#127462;&#127481;</span>
         <div class="country-info">
           <h3>Austria</h3>
-          <p><span class="type-tag">Mod97</span> SVNR, UID, tax number</p>
+          <p><span class="type-tag">Mod97</span> SOCIAL_SECURITY_NUMBER, VAT_ID, tax number</p>
         </div>
       </div>
       <div class="country-item">
@@ -704,7 +704,7 @@
         <span class="country-flag">&#127477;&#127481;</span>
         <div class="country-info">
           <h3>Portugal</h3>
-          <p><span class="type-tag">Weighted</span> NIF, citizen card, NISS, passport</p>
+          <p><span class="type-tag">Weighted</span> NIF, citizen card, social security number, passport</p>
         </div>
       </div>
       <div class="country-item">
@@ -727,19 +727,19 @@
     <div class="api-block">
       <div class="api-bar">
         <span class="api-method api-method-post">POST</span>
-        <span class="api-path">/v1/classify</span>
+        <span class="api-path">/v2/classify</span>
       </div>
       <div class="api-code"><span class="c"># Request</span>
-curl -X POST https://shield.promptandbuild.de/v1/classify \
+curl -X POST https://shield.promptandbuild.de/v2/classify \
   -H <span class="s">"Authorization: Bearer YOUR_KEY"</span> \
   -H <span class="s">"Content-Type: application/json"</span> \
-  -d <span class="s">'{"text": "Herr Mueller, IBAN DE89370400440532013000", "laender": ["de"]}'</span>
+  -d <span class="s">'{"text": "Herr Mueller, IBAN DE89370400440532013000", "countries": ["de"]}'</span>
 
 <span class="c"># Response</span>
 {
-  <span class="k">"stufe"</span>: <span class="s">"SICHER"</span>,
-  <span class="k">"kategorien"</span>: [<span class="s">"IBAN"</span>, <span class="s">"PERSON_ANREDE"</span>],
-  <span class="k">"laender"</span>: [<span class="s">"de"</span>],
+  <span class="k">"level"</span>: <span class="s">"DETECTED"</span>,
+  <span class="k">"categories"</span>: [<span class="s">"IBAN"</span>, <span class="s">"PERSON_SALUTATION"</span>],
+  <span class="k">"countries"</span>: [<span class="s">"de"</span>],
   <span class="k">"ms"</span>: <span class="n">0.3</span>
 }</div>
     </div>
@@ -747,11 +747,11 @@ curl -X POST https://shield.promptandbuild.de/v1/classify \
     <div class="api-endpoints">
       <div class="api-ep">
         <span class="api-method api-method-get">GET</span>
-        <span>/v1/health</span>
+        <span>/v2/health</span>
       </div>
       <div class="api-ep">
         <span class="api-method api-method-get">GET</span>
-        <span>/v1/stats</span>
+        <span>/v2/stats</span>
         <span style="color:var(--dark-dim);font-size:0.78rem;margin-left:0.3rem">(Auth)</span>
       </div>
     </div>
@@ -785,7 +785,7 @@ curl -X POST https://shield.promptandbuild.de/v1/classify \
 
 <footer>
   <p>DSGVO Shield by <a href="https://promptandbuild.de">Prompt &amp; Build</a></p>
-  <p style="margin-top:0.3rem"><a href="https://frederikvonderheyden.de/impressum/" target="_blank" rel="noopener">Impressum</a> &middot; <a href="/datenschutz">Privacy Policy</a></p>
+  <p style="margin-top:0.3rem"><a href="https://frederikvonderheyden.de/impressum/" target="_blank" rel="noopener">Legal Notice</a> &middot; <a href="/datenschutz">Privacy Policy</a></p>
   <p class="disclaimer">DSGVO Shield is a text classification tool. It helps identify patterns that may indicate personal data, but it is not a legal compliance solution and does not guarantee detection of all personal data. The classification results are informational and do not constitute legal advice. You are responsible for how you use and act on the results.</p>
 </footer>
 

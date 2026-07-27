@@ -97,9 +97,10 @@ def stripe_signature(payload: bytes) -> str:
 
 
 def test_health_and_request_size():
-    response = client.get("/v1/health")
+    response = client.get("/v2/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+    assert response.json()["countries"] == list(server.LAENDER_MODULE.keys())
     oversized = client.post(
         "/v1/request-key",
         content=b"x" * 65537,
@@ -135,7 +136,7 @@ def test_health_and_request_size():
 
 def test_proxy_chain_uses_nearest_untrusted_hop():
     response = client.post(
-        "/v1/classify",
+        "/v2/classify",
         json={"text": "synthetic"},
         headers={
             "Authorization": "Bearer invalid",
@@ -155,12 +156,12 @@ def test_auth_ban_is_persistent():
     ip = "198.51.100.30"
     for _ in range(server.MAX_FAILED_AUTH_PER_IP):
         assert client.post(
-            "/v1/classify",
+            "/v2/classify",
             json={"text": "synthetic"},
             headers=ip_headers(ip, "invalid"),
         ).status_code == 403
     banned = client.post(
-        "/v1/classify",
+        "/v2/classify",
         json={"text": "synthetic"},
         headers=ip_headers(ip, "invalid"),
     )
@@ -172,37 +173,118 @@ def test_quota_persists_and_stats_does_not_consume_calls():
     key = create_active_key("sub_quota", limit=2)
     headers = ip_headers("198.51.100.40", key)
     first = client.post(
+        "/v2/classify",
+        json={"text": "IBAN DE89370400440532013000", "countries": ["de"]},
+        headers=headers,
+    )
+    assert first.status_code == 200
+    assert first.json()["level"] == "DETECTED"
+    assert "IBAN" in first.json()["categories"]
+    assert first.json()["countries"] == ["de"]
+    assert "stufe" not in first.json()
+    assert "kategorien" not in first.json()
+    stats = client.get("/v2/stats", headers=headers)
+    assert stats.status_code == 200
+    assert stats.json()["today"] == 1
+    assert client.post(
+        "/v2/classify",
+        json={"text": "synthetic", "countries": ["de"]},
+        headers=headers,
+    ).status_code == 200
+    assert client.post(
+        "/v2/classify",
+        json={"text": "synthetic", "countries": ["de"]},
+        headers=headers,
+    ).status_code == 429
+
+
+def test_v1_contract_remains_compatible_during_v2_migration():
+    key = create_active_key("sub_legacy_contract", limit=5)
+    headers = ip_headers("198.51.100.41", key)
+    response = client.post(
         "/v1/classify",
         json={"text": "IBAN DE89370400440532013000", "laender": ["de"]},
         headers=headers,
     )
-    assert first.status_code == 200
+    assert response.status_code == 200
+    assert response.json()["stufe"] == "SICHER"
+    assert "IBAN" in response.json()["kategorien"]
+    assert response.json()["laender"] == ["de"]
+    assert "level" not in response.json()
+    tax_response = client.post(
+        "/v1/classify",
+        json={"text": "Steuer-ID: 65 929 970 489", "laender": ["de"]},
+        headers=headers,
+    )
+    assert tax_response.status_code == 200
+    assert "STEUER_ID" in tax_response.json()["kategorien"]
+    assert "TAX_ID" not in tax_response.json()["kategorien"]
+    mixed_country_response = client.post(
+        "/v1/classify",
+        json={"text": "Steuer-ID: 65 929 970 489", "laender": ["de", "xx"]},
+        headers=headers,
+    )
+    assert mixed_country_response.status_code == 200
+    assert "STEUER_ID" in mixed_country_response.json()["kategorien"]
+    credential_response = client.post(
+        "/v1/classify",
+        json={"text": "token=ghp_ABCDEFghijKLMNopqrSTUVwxyz123456", "laender": ["de"]},
+        headers=headers,
+    )
+    assert credential_response.status_code == 200
+    assert "ZUGANGSDATEN" in credential_response.json()["kategorien"]
     stats = client.get("/v1/stats", headers=headers)
     assert stats.status_code == 200
-    assert stats.json()["heute"] == 1
-    assert client.post(
-        "/v1/classify",
-        json={"text": "synthetic", "laender": ["de"]},
-        headers=headers,
-    ).status_code == 200
-    assert client.post(
-        "/v1/classify",
-        json={"text": "synthetic", "laender": ["de"]},
-        headers=headers,
-    ).status_code == 429
+    assert stats.json()["heute"] == 4
+    assert stats.json()["laender"] == list(server.LAENDER_MODULE.keys())
+    health = client.get("/v1/health")
+    assert health.status_code == 200
+    assert health.json()["laender"] == list(server.LAENDER_MODULE.keys())
+    assert "countries" not in health.json()
+
+
+def test_v1_legacy_category_map_covers_every_renamed_country_format():
+    for country, module in server.LAENDER_MODULE.items():
+        current_categories = {name for name, _pattern, _validator in module.FORMATE}
+        mapped_categories = set(server.LEGACY_FORMAT_CATEGORIES[country])
+        assert current_categories == mapped_categories | {"IBAN"}, (
+            country,
+            sorted(current_categories - mapped_categories - {"IBAN"}),
+        )
+
+
+def test_checkout_surfaces_only_english_customer_copy():
+    original_key = server.stripe.api_key
+    original_price = server.STRIPE_PRICE_ID
+    try:
+        server.stripe.api_key = None
+        server.STRIPE_PRICE_ID = ""
+        response = client.post(
+            "/v1/checkout",
+            headers={"X-Forwarded-For": "198.51.100.42, testclient"},
+        )
+        assert response.status_code == 503
+        assert response.json()["detail"] == "Stripe is not configured"
+        assert '<html lang="en">' in server._SUCCESS_HTML
+        assert "Payment successful" in server._SUCCESS_HTML
+        assert "Zahlung" not in server._SUCCESS_HTML
+        assert "Zurueck" not in server._SUCCESS_HTML
+    finally:
+        server.stripe.api_key = original_key
+        server.STRIPE_PRICE_ID = original_price
 
 
 def test_key_sharing_limit():
     key = create_active_key("sub_locations")
     for index in range(server.MAX_IPS_PER_KEY):
         response = client.post(
-            "/v1/classify",
+            "/v2/classify",
             json={"text": "synthetic"},
             headers=ip_headers(f"198.51.101.{index + 1}", key),
         )
         assert response.status_code == 200
     blocked = client.post(
-        "/v1/classify",
+        "/v2/classify",
         json={"text": "synthetic"},
         headers=ip_headers("198.51.101.99", key),
     )
@@ -212,7 +294,7 @@ def test_key_sharing_limit():
 
 def test_cors_does_not_reflect_untrusted_origins():
     response = client.options(
-        "/v1/classify",
+        "/v2/classify",
         headers={
             "Origin": "https://attacker.example",
             "Access-Control-Request-Method": "POST",
@@ -220,7 +302,7 @@ def test_cors_does_not_reflect_untrusted_origins():
     )
     assert response.headers.get("access-control-allow-origin") is None
     allowed = client.options(
-        "/v1/classify",
+        "/v2/classify",
         headers={
             "Origin": "https://allowed.example",
             "Access-Control-Request-Method": "POST",
@@ -392,8 +474,8 @@ def test_logs_contain_no_raw_key_or_input_text():
     key = create_active_key("sub_log_privacy")
     marker = "SYNTHETIC_INPUT_MUST_NOT_APPEAR"
     response = client.post(
-        "/v1/classify",
-        json={"text": marker, "laender": ["de"]},
+        "/v2/classify",
+        json={"text": marker, "countries": ["de"]},
         headers=ip_headers("198.51.100.80", key),
     )
     assert response.status_code == 200
@@ -412,6 +494,9 @@ if __name__ == "__main__":
         test_proxy_chain_uses_nearest_untrusted_hop()
         test_auth_ban_is_persistent()
         test_quota_persists_and_stats_does_not_consume_calls()
+        test_v1_contract_remains_compatible_during_v2_migration()
+        test_v1_legacy_category_map_covers_every_renamed_country_format()
+        test_checkout_surfaces_only_english_customer_copy()
         test_key_sharing_limit()
         test_cors_does_not_reflect_untrusted_origins()
         test_signed_webhook_is_single_delivery_under_concurrency()
@@ -419,7 +504,7 @@ if __name__ == "__main__":
         test_failed_delivery_leaves_no_plaintext_key()
         test_deleted_subscription_event_wins_out_of_order()
         test_logs_contain_no_raw_key_or_input_text()
-        print("Alle Server-Security-Tests bestanden.")
+        print("All server security tests passed.")
     finally:
         server.db_conn.close()
         shutil.rmtree(TEST_ROOT)

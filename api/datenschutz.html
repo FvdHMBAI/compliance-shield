@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Datenschutz — DSGVO Shield</title>
+<link rel="icon" href="data:,">
+<title>Privacy — DSGVO Shield</title>
 <style>
   :root {
     --ground: #FAF8F5;
@@ -132,127 +133,128 @@
 <nav class="nav">
   <div class="nav-inner">
     <a href="/" class="nav-mark"><span>DSGVO</span> SHIELD</a>
-    <a href="/" class="nav-back">&larr; Zurück</a>
+    <a href="/" class="nav-back">&larr; Back</a>
   </div>
 </nav>
 
 <div class="content">
-  <h1>Datenschutzerklärung</h1>
-  <p class="updated">Stand: Juli 2026</p>
+  <h1>Privacy Policy</h1>
+  <p class="updated">Effective: July 2026</p>
 
-  <h2>1. Verantwortlicher</h2>
+  <h2>1. Controller</h2>
   <p>
     Frederik von der Heyden<br>
     Danzigweg 5a<br>
     59755 Arnsberg<br>
-    Deutschland
+    Germany
   </p>
   <p>
-    E-Mail: <a href="mailto:frederik@frederikvonderheyden.de">frederik@frederikvonderheyden.de</a><br>
-    Telefon: +49 172 1600313
+    Email: <a href="mailto:frederik@frederikvonderheyden.de">frederik@frederikvonderheyden.de</a><br>
+    Phone: +49 172 1600313
   </p>
 
-  <h2>2. Übersicht der Verarbeitungen</h2>
-  <p>DSGVO Shield ist eine API zur Klassifikation von Texten auf personenbezogene Daten (PII). Diese Datenschutzerklärung erläutert, welche Daten bei der Nutzung der Website und der API verarbeitet werden.</p>
+  <h2>2. Overview of processing</h2>
+  <p>DSGVO Shield is an API that classifies text for personal data (PII). This policy explains which data are processed when the website and API are used.</p>
 
-  <h3>Datenarten</h3>
+  <h3>Types of data</h3>
   <ul>
-    <li>Kontaktdaten (Name, E-Mail bei Key-Anfrage)</li>
-    <li>Nutzungsdaten (API-Aufrufe, Zeitstempel, Textlänge)</li>
-    <li>Meta-/Kommunikationsdaten (pseudonymisierte Sicherheitsreferenz, Browser-Info)</li>
+    <li>Contact data (name and email submitted with a key request)</li>
+    <li>Usage data (API calls, timestamps, and text length)</li>
+    <li>Metadata and communication data (pseudonymized security reference and browser information)</li>
   </ul>
 
-  <h3>Betroffene Personen</h3>
+  <h3>Data subjects</h3>
   <ul>
-    <li>Website-Besucher</li>
-    <li>API-Nutzer (Unternehmen/Entwickler)</li>
-    <li>Personen, deren Daten in klassifizierten Texten vorkommen</li>
+    <li>Website visitors</li>
+    <li>API users (businesses and developers)</li>
+    <li>People whose data occur in classified text</li>
   </ul>
 
-  <h2>3. Rechtsgrundlagen</h2>
+  <h2>3. Legal bases</h2>
   <ul>
-    <li><strong>Art. 6 Abs. 1 lit. a DSGVO</strong> — Einwilligung (Key-Anfrage)</li>
-    <li><strong>Art. 6 Abs. 1 lit. b DSGVO</strong> — Vertragserfüllung (API-Nutzung)</li>
-    <li><strong>Art. 6 Abs. 1 lit. f DSGVO</strong> — Berechtigte Interessen (Sicherheit, Missbrauchsschutz)</li>
+    <li><strong>Art. 6(1)(a) GDPR</strong> — consent (key request)</li>
+    <li><strong>Art. 6(1)(b) GDPR</strong> — performance of a contract (API use)</li>
+    <li><strong>Art. 6(1)(f) GDPR</strong> — legitimate interests (security and abuse prevention)</li>
   </ul>
 
-  <h2>4. API-Datenverarbeitung</h2>
-  <p>Bei Nutzung der Klassifikations-API (<code>/v1/classify</code>) werden folgende Daten verarbeitet:</p>
+  <h2>4. API data processing</h2>
+  <p>The classification API (<code>/v2/classify</code>) processes the following data:</p>
 
   <table>
-    <tr><th>Datenart</th><th>Zweck</th><th>Speicherdauer</th></tr>
-    <tr><td>API-Key</td><td>Authentifizierung</td><td>Bis Vertragsende oder Widerruf</td></tr>
-    <tr><td>Key-/IP-Fingerprints</td><td>Rate-Limiting, Missbrauchsschutz</td><td>7 Tage</td></tr>
-    <tr><td>Request-ID</td><td>Nachvollziehbarkeit</td><td>90 Tage</td></tr>
-    <tr><td>Klassifikationsstufe</td><td>Audit-Log</td><td>90 Tage</td></tr>
-    <tr><td>Textlänge (Bytes)</td><td>Nutzungsstatistik</td><td>90 Tage</td></tr>
-    <tr><td>Antwortzeit (ms)</td><td>Performance-Monitoring</td><td>90 Tage</td></tr>
+    <tr><th>Data</th><th>Purpose</th><th>Retention schedule</th></tr>
+    <tr><td>API key</td><td>Authentication</td><td>Until contract termination or revocation</td></tr>
+    <tr><td>Key/IP fingerprints</td><td>Rate limiting and abuse prevention</td><td>7 days</td></tr>
+    <tr><td>Request ID</td><td>Traceability</td><td>90 days</td></tr>
+    <tr><td>Classification level</td><td>Audit log</td><td>90 days</td></tr>
+    <tr><td>Text length (bytes)</td><td>Usage statistics</td><td>90 days</td></tr>
+    <tr><td>Response time (ms)</td><td>Performance monitoring</td><td>90 days</td></tr>
   </table>
 
-  <p><strong>Wichtig:</strong> Der übermittelte Text selbst wird <strong>nicht gespeichert</strong>. Es werden ausschließlich die Klassifikationsergebnisse (Stufe, Kategorien) und Metadaten (Textlänge, Antwortzeit) protokolliert. Die Verarbeitung erfolgt ausschließlich im Arbeitsspeicher. Für Missbrauchsschutz verwendete IP- und Key-Bezüge werden vor der Speicherung mit einem installationsgebundenen HMAC pseudonymisiert.</p>
+  <p><strong>Important:</strong> Submitted text is <strong>not stored</strong>. Only classification results (level and categories) and metadata (text length and response time) are logged. Content is processed only in memory. IP and key references used for abuse prevention are pseudonymized with an installation-specific HMAC before storage.</p>
 
-  <h2>5. Key-Anfrage (Kontaktformular)</h2>
-  <p>Bei Anforderung eines API-Keys werden verarbeitet:</p>
+  <h2>5. Key request (contact form)</h2>
+  <p>A request for an API key processes:</p>
   <ul>
-    <li>Name / Unternehmen</li>
-    <li>E-Mail-Adresse</li>
-    <li>Anwendungsfall</li>
-    <li>Beschreibung</li>
+    <li>Name / company</li>
+    <li>Email address</li>
+    <li>Use case</li>
+    <li>Description</li>
   </ul>
-  <p>Diese Daten werden ausschließlich zur Bearbeitung der Key-Anfrage verwendet und nach Bereitstellung oder Ablehnung des Keys gelöscht, spätestens nach 6 Monaten.</p>
+  <p>These data are used only to process the request and are deleted after the key is issued or declined, no later than six months after submission.</p>
 
-  <h2>6. Hosting und Server-Logs</h2>
-  <p><strong>Anbieter:</strong> Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Deutschland</p>
-  <p>Erfasste Daten:</p>
+  <h2>6. Hosting and server logs</h2>
+  <p><strong>Provider:</strong> Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Germany</p>
+  <p>Data collected:</p>
   <ul>
-    <li>IP-Adresse</li>
-    <li>Browsertyp und -version</li>
-    <li>Betriebssystem</li>
-    <li>Referrer-URL</li>
-    <li>Zeitstempel des Zugriffs</li>
+    <li>IP address</li>
+    <li>Browser type and version</li>
+    <li>Operating system</li>
+    <li>Referrer URL</li>
+    <li>Access timestamp</li>
   </ul>
-  <p><strong>Speicherdauer:</strong> 30 Tage, danach automatische Löschung.</p>
+  <p><strong>Retention schedule:</strong> 30 days. Deletion is performed through log rotation and operational maintenance.</p>
 
-  <h2>7. Keine Cookies, keine Tracking-Tools</h2>
-  <p>DSGVO Shield verwendet <strong>keine Cookies</strong>, kein Tracking, keine Webanalyse-Tools. Es werden keine Drittanbieter-Scripts eingebunden.</p>
+  <h2>7. No cookies or tracking tools</h2>
+  <p>DSGVO Shield uses <strong>no cookies</strong>, tracking, or web analytics tools. No third-party scripts are embedded.</p>
 
-  <h2>8. Drittländertransfer</h2>
-  <p>Die Klassifikations-API und ihre Inhaltsverarbeitung werden auf Servern in Deutschland betrieben. Für Zahlung und E-Mail-Zustellung werden die jeweils im Vertrag und in der Auftragsverarbeitung benannten Anbieter eingesetzt; deren Verarbeitung ist getrennt zu prüfen und wird nicht pauschal als drittlandfrei zugesichert.</p>
+  <h2>8. International transfers</h2>
+  <p>The classification API and its content processing run on servers in Germany. Payment and email delivery use the providers named in the relevant contract and data processing terms. Their processing must be assessed separately and is not represented as free of third-country transfers.</p>
 
-  <h2>9. Auftragsverarbeitung</h2>
-  <p>Bei geschäftlicher Nutzung, bei der Texte im Auftrag klassifiziert werden, stellen wir auf Anfrage einen Vertrag zur Auftragsverarbeitung (AVV/DPA) bereit. Verantwortlichkeiten, Weisungen, technische und organisatorische Maßnahmen sowie Löschfristen werden darin festgelegt.</p>
+  <h2>9. Processing on behalf of customers</h2>
+  <p>For business use in which text is classified on a customer's behalf, we provide a data processing agreement (DPA) on request. It defines responsibilities, instructions, technical and organizational measures, and deletion periods.</p>
 
-  <h2>10. Speicherdauer</h2>
+  <h2>10. Retention schedules</h2>
   <table>
-    <tr><th>Datenart</th><th>Dauer</th></tr>
-    <tr><td>API-Audit-Logs</td><td>90 Tage</td></tr>
-    <tr><td>Pseudonymisierte Abuse-Fingerprints</td><td>7 Tage</td></tr>
-    <tr><td>Key-Anfragen</td><td>Max. 6 Monate</td></tr>
-    <tr><td>Server-Logs</td><td>30 Tage</td></tr>
+    <tr><th>Data</th><th>Period</th></tr>
+    <tr><td>API audit logs</td><td>90 days</td></tr>
+    <tr><td>Pseudonymized abuse fingerprints</td><td>7 days</td></tr>
+    <tr><td>Key requests</td><td>Up to 6 months</td></tr>
+    <tr><td>Server logs</td><td>30 days</td></tr>
   </table>
+  <p>These are configured retention schedules. File rotation and operational maintenance perform deletion; a period is not a representation that every inactive file is erased at the exact second the period expires.</p>
 
-  <h2>11. Ihre Rechte</h2>
-  <p>Sie haben folgende Rechte bezüglich Ihrer personenbezogenen Daten:</p>
+  <h2>11. Your rights</h2>
+  <p>You have the following rights regarding your personal data:</p>
   <ul>
-    <li><strong>Auskunft</strong> (Art. 15 DSGVO)</li>
-    <li><strong>Berichtigung</strong> (Art. 16 DSGVO)</li>
-    <li><strong>Löschung</strong> (Art. 17 DSGVO)</li>
-    <li><strong>Einschränkung der Verarbeitung</strong> (Art. 18 DSGVO)</li>
-    <li><strong>Datenübertragbarkeit</strong> (Art. 20 DSGVO)</li>
-    <li><strong>Widerspruch</strong> (Art. 21 DSGVO)</li>
-    <li><strong>Widerruf der Einwilligung</strong> (Art. 7 Abs. 3 DSGVO)</li>
-    <li><strong>Beschwerde bei Aufsichtsbehörde</strong> — LDI NRW, Kavalleriestraße 2-4, 40213 Düsseldorf</li>
+    <li><strong>Access</strong> (Art. 15 GDPR)</li>
+    <li><strong>Rectification</strong> (Art. 16 GDPR)</li>
+    <li><strong>Erasure</strong> (Art. 17 GDPR)</li>
+    <li><strong>Restriction of processing</strong> (Art. 18 GDPR)</li>
+    <li><strong>Data portability</strong> (Art. 20 GDPR)</li>
+    <li><strong>Objection</strong> (Art. 21 GDPR)</li>
+    <li><strong>Withdrawal of consent</strong> (Art. 7(3) GDPR)</li>
+    <li><strong>Complaint to a supervisory authority</strong> — LDI NRW, Kavalleriestrasse 2-4, 40213 Duesseldorf, Germany</li>
   </ul>
 
-  <h2>12. SSL/TLS-Verschlüsselung</h2>
-  <p>Alle Verbindungen zur Website und API sind TLS-verschlüsselt (HTTPS). Unverschlüsselte Verbindungen werden automatisch weitergeleitet.</p>
+  <h2>12. SSL/TLS encryption</h2>
+  <p>All website and API connections use TLS encryption (HTTPS). Unencrypted connections are redirected automatically.</p>
 
-  <h2>13. Änderungen</h2>
-  <p>Diese Datenschutzerklärung kann bei Bedarf aktualisiert werden. Die aktuelle Fassung ist stets unter dieser URL verfügbar.</p>
+  <h2>13. Changes</h2>
+  <p>This privacy policy may be updated when necessary. The current version is always available at this URL.</p>
 </div>
 
 <footer>
-  <p><a href="/">DSGVO Shield</a> · <a href="https://frederikvonderheyden.de/impressum/" target="_blank" rel="noopener">Impressum</a> · <a href="/datenschutz">Datenschutz</a></p>
+  <p><a href="/">DSGVO Shield</a> · <a href="https://frederikvonderheyden.de/impressum/" target="_blank" rel="noopener">Legal Notice</a> · <a href="/datenschutz">Privacy</a></p>
 </footer>
 
 </body>

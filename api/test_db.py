@@ -68,4 +68,4 @@ if __name__ == "__main__":
     test_create_and_get()
     test_deactivate()
     test_unknown_key()
-    print("Alle DB-Tests bestanden.")
+    print("All database tests passed.")
