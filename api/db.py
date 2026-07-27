@@ -188,7 +188,7 @@ def create_key(conn: sqlite3.Connection, email: str, stripe_customer_id: str, st
 def complete_checkout_event(
     conn: sqlite3.Connection, event_id: str, api_key: str, claim_token: str
 ):
-    """Wischt den Klartext-Key und schließt das Stripe-Event atomar ab."""
+    """Erase the plaintext key and complete the Stripe event atomically."""
     key_hash = _hash_api_key(api_key)
     with _DB_LOCK, conn:
         updated = conn.execute(
@@ -210,7 +210,7 @@ def complete_checkout_event(
 def fail_checkout_event(
     conn: sqlite3.Connection, event_id: str, api_key: str | None, claim_token: str
 ):
-    """Entfernt nie ausgelieferte Klartext-Schlüssel vor einem sicheren Retry."""
+    """Remove undelivered plaintext keys before a safe retry."""
     with _DB_LOCK, conn:
         if api_key:
             key_hash = _hash_api_key(api_key)
@@ -305,7 +305,7 @@ def fail_event(conn: sqlite3.Connection, event_id: str, claim_token: str):
 
 
 def log_key_ip(conn: sqlite3.Connection, key_fingerprint: str, ip_fingerprint: str) -> int:
-    """Zählt pseudonymisierte Key-/IP-Paare pro Kalendertag."""
+    """Count pseudonymized key/IP pairs per calendar day."""
     tag = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     with _DB_LOCK, conn:
         conn.execute(

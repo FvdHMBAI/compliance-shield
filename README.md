@@ -7,13 +7,43 @@ pipelines, support systems, CI output, and AI-agent workflows.
 
 Every request receives one decision tier:
 
-- `SICHER`: a configured identifier or strong contextual signal was confirmed;
-- `PRUEFEN`: a pattern is plausible but needs policy or human review;
-- `FREI`: no configured detector matched.
+- `DETECTED`: a configured identifier or strong contextual signal was confirmed;
+- `REVIEW`: a pattern is plausible but needs policy or human review;
+- `CLEAR`: no configured detector matched.
 
-`FREI` never means that a text is legally guaranteed to be free of personal
+`CLEAR` never means that a text is legally guaranteed to be free of personal
 data. Detection coverage is limited to the documented categories and country
 modules.
+
+## API contract
+
+```json
+{
+  "text": "IBAN DE89 3704 0044 0532 0130 00",
+  "countries": ["de"],
+  "context": ""
+}
+```
+
+```json
+{
+  "level": "DETECTED",
+  "categories": ["IBAN"],
+  "category_count": 1,
+  "countries": ["de"],
+  "request_id": "…",
+  "ms": 0.3
+}
+```
+
+Version 0.4.0 standardizes the public API in English. Beta clients using the
+former German field names or decision values should migrate to `/v2`. The
+deprecated `/v1` contract remains available during the transition so existing
+clients do not silently lose protection.
+
+For managed deployments, release Shield 0.4.0 before updating GuardRail or the
+standalone hook to `/v2`. New clients surface an explicit unverified-output
+warning if Shield is unavailable or returns an unknown response schema.
 
 ## Privacy model
 

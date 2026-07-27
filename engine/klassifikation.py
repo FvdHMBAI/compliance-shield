@@ -2,7 +2,7 @@
 GDPR Shield - Dreistufige PII-Klassifikation.
 
 Die Engine ist sprachunabhaengig. Laenderspezifische Muster kommen aus
-Plugins in engine/laender/. Jedes Plugin liefert:
+Plugins in engine/laender/. Each plugin provides:
 
   FORMATE          Liste von (name, regex, prueffunktion_oder_None)
   ANREDE_MUSTER    Regex fuer Anrede + Name (Kontext loest Mehrdeutigkeit)
@@ -18,11 +18,27 @@ Plugins in engine/laender/. Jedes Plugin liefert:
 import re
 import unicodedata
 
+PUBLIC_CATEGORIES = frozenset({
+    "BUSINESS_ENTITY_NUMBER", "BUSINESS_ESTABLISHMENT_NUMBER",
+    "BUSINESS_REGISTER_NUMBER", "CITIZEN_CARD", "COMMERCIAL_REGISTER",
+    "CORPORATE_TAX_ID", "CREDENTIALS", "CREDIT_CARD", "DATE_OF_BIRTH",
+    "DRIVING_LICENSE", "EMAIL", "ENTERPRISE_NUMBER", "FOREIGNER_ID_NUMBER",
+    "HEALTH_INSURANCE_CARD", "HEALTH_INSURANCE_NUMBER",
+    "HEALTH_WITH_IDENTIFIER", "IBAN", "IDENTITY_CARD", "JWT",
+    "MOBILE_PHONE", "ORGANIZATION_NUMBER", "PASSPORT",
+    "PERSONAL_ID_NUMBER", "PERSON_FIELD", "PERSON_IDENTIFIER",
+    "PERSON_SALUTATION", "PHONE_AT", "PHONE_BE", "PHONE_DE", "PHONE_ES",
+    "PHONE_FR", "PHONE_INTL", "PHONE_IT", "PHONE_NL", "PHONE_PL",
+    "PHONE_PT", "PHONE_SE", "POSTAL_CODE", "SOCIAL_SECURITY_NUMBER",
+    "SUSPECTED_ADDRESS", "SUSPECTED_NAME", "TAX_CODE", "TAX_ID",
+    "TAX_NUMBER", "VAT_ID", "VAT_NUMBER", "VEHICLE_REGISTRATION",
+})
+
 # ── Sprachuebergreifende Muster ──────────────────────────────────────────────
 
 EMAIL = re.compile(r"[\w.%+-]+@[\w.-]+\.[A-Za-zÀ-ɏ]{2,}", re.UNICODE)
 JWT = re.compile(r"\beyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")
-ZUGANGSDATEN = re.compile(
+CREDENTIALS = re.compile(
     r"(?i)[A-Za-z_]*(pass|pwd|passwort|password|passwd|secret|api[_-]?key|token|key|cle|mot_de_passe|contrase[nñ]a)"
     r"[\"']?\s*[=:]\s*[\"']?([^\s\"',;]{8,})")
 BEKANNTE_SECRETS = re.compile(
@@ -80,17 +96,17 @@ def pruefe(text, laender_module):
     laender_module: ein Modul oder eine Liste von Modulen. Jedes Modul
     liefert die oben beschriebenen Attribute.
 
-    Rueckgabe: {"stufe": "SICHER"|"PRUEFEN"|"FREI", "sicher": [...], "pruefen": [...]}
+    Rueckgabe: {"level": "DETECTED"|"REVIEW"|"CLEAR", "detected": [...], "review": [...]}
     """
     if not text or not text.strip():
-        return {"stufe": "FREI", "sicher": [], "pruefen": []}
+        return {"level": "CLEAR", "detected": [], "review": []}
 
     text = _normalisiere(text)
 
     if not isinstance(laender_module, (list, tuple)):
         laender_module = [laender_module]
 
-    sicher, pruefen = [], []
+    detected, review = [], []
     unterdrueckt = _unterdrueckt(text)
     maschinentext = bool(MASCHINENTEXT.search(text))
 
@@ -101,7 +117,7 @@ def pruefe(text, laender_module):
                 for treffer in muster.finditer(text):
                     wert = treffer.group(1) if treffer.groups() else treffer.group(0)
                     if prueffn is None or prueffn(wert):
-                        sicher.append(name)
+                        detected.append(name)
                         break
 
         # E-Mail (sprachuebergreifend)
@@ -116,20 +132,20 @@ def pruefe(text, laender_module):
                 continue
             if eigene_domains and eigene_domains.search(domain_teil):
                 continue
-            sicher.append("EMAIL")
+            detected.append("EMAIL")
             break
 
         if JWT.search(text):
-            sicher.append("JWT")
+            detected.append("JWT")
 
         if BEKANNTE_SECRETS.search(text):
-            sicher.append("ZUGANGSDATEN")
+            detected.append("CREDENTIALS")
 
-        for treffer in ZUGANGSDATEN.finditer(text):
+        for treffer in CREDENTIALS.finditer(text):
             wert = treffer.group(2)
             if CODE_WERT.search(wert) or PLATZHALTER.match(wert.strip()):
                 continue
-            sicher.append("ZUGANGSDATEN")
+            detected.append("CREDENTIALS")
             break
 
         # Laenderspezifische Kontextregeln
@@ -141,7 +157,7 @@ def pruefe(text, laender_module):
                 for treffer in anrede.finditer(text):
                     kandidat = treffer.group(1)
                     if kandidat.lower() not in ausnahmen and not (technik and technik.search(kandidat)):
-                        sicher.append("PERSON_ANREDE")
+                        detected.append("PERSON_SALUTATION")
                         break
 
             feld = getattr(modul, "FELD_MUSTER", None)
@@ -149,20 +165,20 @@ def pruefe(text, laender_module):
                 for treffer in feld.finditer(text):
                     if text[treffer.end():].lstrip().startswith("@"):
                         continue
-                    sicher.append("PERSON_FELD")
+                    detected.append("PERSON_FIELD")
                     break
 
             geburt = getattr(modul, "GEBURT_MUSTER", None)
             if geburt and geburt.search(text):
-                sicher.append("GEBURTSDATUM")
+                detected.append("DATE_OF_BIRTH")
 
             kennung = getattr(modul, "KENNUNG_PERSON", None)
             gesundheit = getattr(modul, "GESUNDHEIT", None)
             kennung_treffer = kennung.search(text) if kennung else None
             if kennung_treffer:
-                sicher.append("PERSON_KENNUNG")
+                detected.append("PERSON_IDENTIFIER")
                 if gesundheit and gesundheit.search(text):
-                    sicher.append("GESUNDHEIT_ZU_KENNUNG")
+                    detected.append("HEALTH_WITH_IDENTIFIER")
 
     # Schwache Signale
     if not unterdrueckt:
@@ -182,14 +198,14 @@ def pruefe(text, laender_module):
                     woerter = kandidat.lower().split()
                     if any(w in keine_namen_gesamt for w in woerter):
                         continue
-                    pruefen.append("NAME_VERMUTET")
+                    review.append("SUSPECTED_NAME")
                     break
 
             anschrift = getattr(modul, "ANSCHRIFT_MUSTER", None)
             if anschrift and not maschinentext and anschrift.search(text):
-                pruefen.append("ANSCHRIFT_VERMUTET")
+                review.append("SUSPECTED_ADDRESS")
 
-    sicher = sorted(set(sicher))
-    pruefen = sorted(set(pruefen))
-    stufe = "SICHER" if sicher else ("PRUEFEN" if pruefen else "FREI")
-    return {"stufe": stufe, "sicher": sicher, "pruefen": pruefen}
+    detected = sorted(set(detected))
+    review = sorted(set(review))
+    level = "DETECTED" if detected else ("REVIEW" if review else "CLEAR")
+    return {"level": level, "detected": detected, "review": review}

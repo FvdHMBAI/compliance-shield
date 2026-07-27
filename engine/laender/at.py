@@ -36,14 +36,14 @@ def kreditkarte_gueltig(kandidat):
 
 FORMATE = [
     ("IBAN", re.compile(r"\bAT\d{2}[ ]?\d{4}[ ]?\d{4}[ ]?\d{4}[ ]?\d{4}\b"), iban_gueltig),
-    ("SVNR", re.compile(r"(?i)(?:Sozialversicherung|SV[ -]?Nr\.?|SVNR)\s*:?\s*(\d{4}\s?\d{6})\b"), None),
-    ("UID", re.compile(r"\bATU\d{8}\b"), None),
-    ("STEUERNUMMER", re.compile(r"(?i)(?:Steuernummer|St[ .-]?Nr\.?)\s*:?\s*(\d{2,3}-?\d{3,4})\b"), None),
-    ("PLZ_AT", re.compile(r"(?i)(?:PLZ|Postleitzahl)\s*:?\s*([1-9]\d{3})\b"), None),
-    ("TELEFON_AT", re.compile(r"(?<![\d.])0\d{1,4}(?:[ /-]?\d){4,10}\b"), telefon_plausibel),
-    ("TELEFON_INTL", re.compile(r"\+43[ -]?\d{1,4}(?:[ /-]?\d){4,10}\b"), telefon_plausibel),
-    ("KREDITKARTE", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
-    ("REISEPASS", re.compile(r"(?i)(?:reisepass|passport)\s*:?\s*([A-Z]\d{7})\b"), None),
+    ("SOCIAL_SECURITY_NUMBER", re.compile(r"(?i)(?:Sozialversicherung|SV[ -]?Nr\.?|SVNR)\s*:?\s*(\d{4}\s?\d{6})\b"), None),
+    ("VAT_ID", re.compile(r"\bATU\d{8}\b"), None),
+    ("TAX_NUMBER", re.compile(r"(?i)(?:Steuernummer|St[ .-]?Nr\.?)\s*:?\s*(\d{2,3}-?\d{3,4})\b"), None),
+    ("POSTAL_CODE", re.compile(r"(?i)(?:PLZ|Postleitzahl)\s*:?\s*([1-9]\d{3})\b"), None),
+    ("PHONE_AT", re.compile(r"(?<![\d.])0\d{1,4}(?:[ /-]?\d){4,10}\b"), telefon_plausibel),
+    ("PHONE_INTL", re.compile(r"\+43[ -]?\d{1,4}(?:[ /-]?\d){4,10}\b"), telefon_plausibel),
+    ("CREDIT_CARD", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
+    ("PASSPORT", re.compile(r"(?i)(?:reisepass|passport)\s*:?\s*([A-Z]\d{7})\b"), None),
 ]
 
 ANREDE_MUSTER = re.compile(

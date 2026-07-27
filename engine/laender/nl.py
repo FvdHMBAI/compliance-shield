@@ -49,14 +49,14 @@ def kreditkarte_gueltig(kandidat):
 
 FORMATE = [
     ("IBAN", re.compile(r"\bNL\d{2}[ ]?[A-Z]{4}[ ]?\d{4}[ ]?\d{4}[ ]?\d{2}\b"), iban_gueltig),
-    ("BSN", re.compile(r"\b\d{3}[\. ]?\d{3}[\. ]?\d{3}\b"), bsn_gueltig),
-    ("KVK", re.compile(r"(?i)(?:KvK|handelsregister)\s*(?:nr\.?|nummer)?\s*:?\s*(\d{8})\b"), None),
-    ("POSTCODE_NL", re.compile(r"\b[1-9]\d{3}\s?[A-Z]{2}\b"), None),
-    ("TELEFON_NL", re.compile(r"(?<![\d.])0[1-9]\d(?:[ -]?\d){6,7}\b"), telefon_plausibel),
-    ("TELEFON_INTL", re.compile(r"\+31[ -]?\d{1,2}(?:[ -]?\d){7,8}\b"), telefon_plausibel),
-    ("KREDITKARTE", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
-    ("RIJBEWIJS", re.compile(r"(?i)(?:rijbewijs|driving\s+licen[cs]e)\s*(?:nr\.?)?\s*:?\s*(\d{10})\b"), None),
-    ("PASPOORT", re.compile(r"(?i)(?:paspoort|passport)\s*(?:nr\.?)?\s*:?\s*([A-Z]{2}\d{6,7})\b"), None),
+    ("PERSONAL_ID_NUMBER", re.compile(r"\b\d{3}[\. ]?\d{3}[\. ]?\d{3}\b"), bsn_gueltig),
+    ("COMMERCIAL_REGISTER", re.compile(r"(?i)(?:KvK|handelsregister)\s*(?:nr\.?|nummer)?\s*:?\s*(\d{8})\b"), None),
+    ("POSTAL_CODE", re.compile(r"\b[1-9]\d{3}\s?[A-Z]{2}\b"), None),
+    ("PHONE_NL", re.compile(r"(?<![\d.])0[1-9]\d(?:[ -]?\d){6,7}\b"), telefon_plausibel),
+    ("PHONE_INTL", re.compile(r"\+31[ -]?\d{1,2}(?:[ -]?\d){7,8}\b"), telefon_plausibel),
+    ("CREDIT_CARD", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
+    ("DRIVING_LICENSE", re.compile(r"(?i)(?:rijbewijs|driving\s+licen[cs]e)\s*(?:nr\.?)?\s*:?\s*(\d{10})\b"), None),
+    ("PASSPORT", re.compile(r"(?i)(?:paspoort|passport)\s*(?:nr\.?)?\s*:?\s*([A-Z]{2}\d{6,7})\b"), None),
 ]
 
 ANREDE_MUSTER = re.compile(

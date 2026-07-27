@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""
-DSGVO Shield API - PII-Klassifikation als Service.
-
-Der Kunde schickt Text und optional Laendercodes, bekommt eine Stufe
-zurueck. Die Erkennungslogik bleibt auf diesem Server.
-
-Aufruf:
-    uvicorn server:app --host 0.0.0.0 --port 8042
-"""
+"""DSGVO Shield API — PII classification as a service."""
 import hashlib
 import hmac
 import json
@@ -16,6 +8,7 @@ import smtplib
 import sys
 import time
 import uuid
+from types import SimpleNamespace
 from datetime import datetime, timezone
 from email.mime.text import MIMEText
 
@@ -52,9 +45,91 @@ LAENDER_MODULE = {
     "se": se,
 }
 
+LEGACY_FORMAT_CATEGORIES = {
+    "de": {
+        "TAX_ID": "STEUER_ID", "TAX_NUMBER": "STEUERNUMMER",
+        "SOCIAL_SECURITY_NUMBER": "SOZIALVERSICHERUNG",
+        "HEALTH_INSURANCE_NUMBER": "VERSICHERTENNUMMER",
+        "VEHICLE_REGISTRATION": "KFZ_KENNZEICHEN", "PHONE_DE": "TELEFON_DE",
+        "PHONE_INTL": "TELEFON_INTL", "IDENTITY_CARD": "AUSWEISNUMMER",
+        "CREDIT_CARD": "KREDITKARTE", "PASSPORT": "REISEPASS",
+        "COMMERCIAL_REGISTER": "HANDELSREGISTER",
+    },
+    "fr": {
+        "SOCIAL_SECURITY_NUMBER": "NIR",
+        "HEALTH_INSURANCE_CARD": "CARTE_VITALE",
+        "BUSINESS_ESTABLISHMENT_NUMBER": "SIRET",
+        "BUSINESS_ENTITY_NUMBER": "SIREN", "POSTAL_CODE": "CODE_POSTAL",
+        "PHONE_FR": "TELEFON_FR", "PHONE_INTL": "TELEFON_INTL",
+        "CREDIT_CARD": "KREDITKARTE", "IDENTITY_CARD": "CNI",
+        "PASSPORT": "PASSEPORT",
+    },
+    "nl": {
+        "PERSONAL_ID_NUMBER": "BSN", "COMMERCIAL_REGISTER": "KVK",
+        "POSTAL_CODE": "POSTCODE_NL", "PHONE_NL": "TELEFON_NL",
+        "PHONE_INTL": "TELEFON_INTL", "CREDIT_CARD": "KREDITKARTE",
+        "DRIVING_LICENSE": "RIJBEWIJS", "PASSPORT": "PASPOORT",
+    },
+    "es": {
+        "PERSONAL_ID_NUMBER": "DNI", "FOREIGNER_ID_NUMBER": "NIE",
+        "CORPORATE_TAX_ID": "CIF", "SOCIAL_SECURITY_NUMBER": "NSS",
+        "POSTAL_CODE": "CODIGO_POSTAL", "PHONE_ES": "TELEFON_ES",
+        "PHONE_INTL": "TELEFON_INTL", "CREDIT_CARD": "KREDITKARTE",
+        "PASSPORT": "PASAPORTE",
+    },
+    "it": {
+        "TAX_CODE": "CODICE_FISCALE", "VAT_NUMBER": "PARTITA_IVA",
+        "POSTAL_CODE": "CAP", "PHONE_IT": "TELEFON_IT",
+        "MOBILE_PHONE": "TELEFON_MOBILE", "PHONE_INTL": "TELEFON_INTL",
+        "CREDIT_CARD": "KREDITKARTE", "PASSPORT": "PASSAPORTO",
+        "IDENTITY_CARD": "CARTA_IDENTITA",
+    },
+    "pl": {
+        "PERSONAL_ID_NUMBER": "PESEL", "TAX_ID": "NIP",
+        "BUSINESS_REGISTER_NUMBER": "REGON", "POSTAL_CODE": "KOD_POCZTOWY",
+        "PHONE_PL": "TELEFON_PL", "PHONE_INTL": "TELEFON_INTL",
+        "CREDIT_CARD": "KREDITKARTE", "IDENTITY_CARD": "DOWOD",
+        "PASSPORT": "PASZPORT",
+    },
+    "at": {
+        "SOCIAL_SECURITY_NUMBER": "SVNR", "VAT_ID": "UID",
+        "TAX_NUMBER": "STEUERNUMMER", "POSTAL_CODE": "PLZ_AT",
+        "PHONE_AT": "TELEFON_AT", "PHONE_INTL": "TELEFON_INTL",
+        "CREDIT_CARD": "KREDITKARTE", "PASSPORT": "REISEPASS",
+    },
+    "be": {
+        "PERSONAL_ID_NUMBER": "RIJKSREGISTER",
+        "ENTERPRISE_NUMBER": "ONDERNEMINGSNUMMER", "POSTAL_CODE": "POSTCODE_BE",
+        "PHONE_BE": "TELEFON_BE", "PHONE_INTL": "TELEFON_INTL",
+        "CREDIT_CARD": "KREDITKARTE", "IDENTITY_CARD": "IDENTITEITSKAART",
+    },
+    "pt": {
+        "TAX_ID": "NIF", "CITIZEN_CARD": "CC",
+        "SOCIAL_SECURITY_NUMBER": "NISS", "POSTAL_CODE": "CODIGO_POSTAL",
+        "PHONE_PT": "TELEFON_PT", "PHONE_INTL": "TELEFON_INTL",
+        "CREDIT_CARD": "KREDITKARTE", "PASSPORT": "PASSAPORTE",
+    },
+    "se": {
+        "PERSONAL_ID_NUMBER": "PERSONNUMMER",
+        "ORGANIZATION_NUMBER": "ORGANISATIONSNUMMER",
+        "POSTAL_CODE": "POSTNUMMER", "PHONE_SE": "TELEFON_SE",
+        "PHONE_INTL": "TELEFON_INTL", "CREDIT_CARD": "KREDITKARTE",
+        "PASSPORT": "PASS",
+    },
+}
+
+LEGACY_CONTEXT_CATEGORIES = {
+    "CREDENTIALS": "ZUGANGSDATEN", "PERSON_SALUTATION": "PERSON_ANREDE",
+    "PERSON_FIELD": "PERSON_FELD", "DATE_OF_BIRTH": "GEBURTSDATUM",
+    "PERSON_IDENTIFIER": "PERSON_KENNUNG",
+    "HEALTH_WITH_IDENTIFIER": "GESUNDHEIT_ZU_KENNUNG",
+    "SUSPECTED_NAME": "NAME_VERMUTET",
+    "SUSPECTED_ADDRESS": "ANSCHRIFT_VERMUTET",
+}
+
 
 class RequestSizeLimitMiddleware:
-    """Begrenzt Requests unabhängig von Content-Length und Transfer-Encoding."""
+    """Limit requests independently of Content-Length and Transfer-Encoding."""
 
     def __init__(self, app: ASGIApp, max_body_size: int = 65536):
         self.app = app
@@ -119,8 +194,8 @@ class RequestSizeLimitMiddleware:
 
 app = FastAPI(
     title="DSGVO Shield",
-    description="Dreistufige PII-Klassifikation fuer europaeische Texte",
-    version="0.3.0",
+    description="Three-tier PII classification for European text",
+    version="0.4.0",
     docs_url=None,
     redoc_url=None,
 )
@@ -173,7 +248,8 @@ MAX_FAILED_AUTH_PER_IP = 10
 MAX_REQUESTS_PER_IP_PER_MINUTE = 60
 
 def _append_json_log(path: str, entry: dict, retention_days: int) -> None:
-    """Schreibt Metadaten mit täglicher Rotation und begrenzter Aufbewahrung."""
+    """Write metadata with daily rotation and bounded retention."""
+    entry = {"schema_version": 2, **entry}
     log_path = Path(path)
     now = datetime.now(timezone.utc)
     try:
@@ -191,13 +267,13 @@ def _append_json_log(path: str, entry: dict, retention_days: int) -> None:
             if candidate.is_file() and candidate.stat().st_mtime < cutoff:
                 candidate.unlink()
     except OSError:
-        # Klassifikation darf bei einem vorübergehenden Logging-Fehler nicht
-        # ausfallen; Monitoring muss fehlende Logdateien separat erkennen.
+        # Classification must not fail because of a temporary logging error;
+        # monitoring must detect missing log files separately.
         return
 
 
 def _fingerprint(value: str) -> str:
-    """Erzeugt eine nicht umkehrbare, installationsgebundene Referenz."""
+    """Create a non-reversible, installation-specific reference."""
     if not SECURITY_HASH_KEY:
         raise RuntimeError("SHIELD_SECURITY_HASH_KEY must be configured")
     return hmac.new(
@@ -250,13 +326,28 @@ def _record_failed_auth(ip: str):
     _security_log("failed_auth", {"ip_ref": ip_ref, "total_1h": count})
 
 
-class KlassifikationsAnfrage(BaseModel):
+class ClassificationRequest(BaseModel):
     text: str = Field(..., max_length=50000)
-    laender: list[str] = Field(default=["de"])
+    countries: list[str] = Field(default_factory=lambda: ["de"])
+    context: str = Field(default="", max_length=200)
+
+
+class ClassificationResponse(BaseModel):
+    level: str
+    categories: list[str]
+    category_count: int
+    countries: list[str]
+    request_id: str
+    ms: float
+
+
+class LegacyClassificationRequest(BaseModel):
+    text: str = Field(..., max_length=50000)
+    laender: list[str] = Field(default_factory=lambda: ["de"])
     kontext: str = Field(default="", max_length=200)
 
 
-class KlassifikationsAntwort(BaseModel):
+class LegacyClassificationResponse(BaseModel):
     stufe: str
     kategorien: list[str]
     anzahl_kategorien: int
@@ -270,7 +361,7 @@ def _pruefe_key(auth: str | None, ip: str = "unknown", consume: bool = True) -> 
     _check_ip_rate_limit(ip)
     if not auth or not auth.startswith("Bearer "):
         _record_failed_auth(ip)
-        raise HTTPException(401, "Kein API-Key. Header: Authorization: Bearer <key>")
+        raise HTTPException(401, "Missing API key. Header: Authorization: Bearer <key>")
     key_str = auth.removeprefix("Bearer ").strip()
     if len(key_str) > 200:
         _record_failed_auth(ip)
@@ -278,7 +369,7 @@ def _pruefe_key(auth: str | None, ip: str = "unknown", consume: bool = True) -> 
     kunde = get_key(db_conn, key_str)
     if not kunde:
         _record_failed_auth(ip)
-        raise HTTPException(403, "Ungültiger oder deaktivierter API-Key")
+        raise HTTPException(403, "Invalid or disabled API key")
     key_ref = kunde["key_ref"]
     unique_ips = log_key_ip(db_conn, key_ref, _fingerprint(ip))
     if unique_ips > MAX_IPS_PER_KEY:
@@ -293,76 +384,126 @@ def _pruefe_key(auth: str | None, ip: str = "unknown", consume: bool = True) -> 
     if consume:
         calls = consume_daily_usage(db_conn, key_ref)
         if calls > kunde["limit"]:
-            raise HTTPException(429, f"Tageslimit erreicht ({kunde['limit']} Klassifikationen)")
+            raise HTTPException(429, f"Daily limit reached ({kunde['limit']} classifications)")
     return kunde
 
 
-def _audit(request_id: str, kunde: str, stufe: str, kategorien: list, ms: float, text_laenge: int, laender: list):
-    eintrag = {
+def _audit(request_id: str, customer: str, level: str, categories: list, ms: float, text_length: int, countries: list):
+    entry = {
         "ts": datetime.now(timezone.utc).isoformat(),
         "id": request_id,
-        "kunde": kunde,
-        "stufe": stufe,
-        "kategorien": kategorien,
-        "laender": laender,
-        "text_bytes": text_laenge,
+        "customer": customer,
+        "level": level,
+        "categories": categories,
+        "countries": countries,
+        "text_bytes": text_length,
         "ms": round(ms, 1),
     }
-    _append_json_log(AUDIT_LOG, eintrag, retention_days=90)
+    _append_json_log(AUDIT_LOG, entry, retention_days=90)
 
 
-@app.post("/v1/classify", response_model=KlassifikationsAntwort)
-async def klassifiziere(
-    anfrage: KlassifikationsAnfrage,
-    request: Request,
-    authorization: str | None = Header(default=None),
-):
-    client_ip = _client_ip(request)
-    kunde = _pruefe_key(authorization, ip=client_ip)
+def _classify_text(text: str, countries: list[str], customer: dict) -> ClassificationResponse:
     request_id = uuid.uuid4().hex[:16]
 
     module = []
-    for code in anfrage.laender:
+    for code in countries:
         modul = LAENDER_MODULE.get(code.lower())
         if modul:
             module.append(modul)
     if not module:
-        raise HTTPException(400, f"Unbekannte Laendercodes: {anfrage.laender}. Verfuegbar: {list(LAENDER_MODULE.keys())}")
+        raise HTTPException(
+            400,
+            f"Unknown country codes: {countries}. "
+            f"Available: {list(LAENDER_MODULE.keys())}",
+        )
 
     start = time.perf_counter()
-    ergebnis = pruefe(anfrage.text, module)
+    ergebnis = pruefe(text, module)
     ms = (time.perf_counter() - start) * 1000
 
-    alle_kategorien = ergebnis["sicher"] + ergebnis["pruefen"]
+    categories = ergebnis["detected"] + ergebnis["review"]
 
     _audit(
         request_id,
-        kunde["key_ref"],
-        ergebnis["stufe"],
-        alle_kategorien,
+        customer["key_ref"],
+        ergebnis["level"],
+        categories,
         ms,
-        len(anfrage.text),
-        anfrage.laender,
+        len(text.encode("utf-8")),
+        countries,
     )
 
-    return KlassifikationsAntwort(
-        stufe=ergebnis["stufe"],
-        kategorien=alle_kategorien,
-        anzahl_kategorien=len(alle_kategorien),
-        laender=anfrage.laender,
+    return ClassificationResponse(
+        level=ergebnis["level"],
+        categories=categories,
+        category_count=len(categories),
+        countries=countries,
         request_id=request_id,
         ms=round(ms, 1),
     )
 
 
-@app.get("/v1/health")
-async def health():
+def _legacy_categories(text: str, countries: list[str]) -> list[str]:
+    legacy_modules = []
+    for country in countries:
+        code = country.lower()
+        module = LAENDER_MODULE.get(code)
+        if module is None:
+            continue
+        aliases = LEGACY_FORMAT_CATEGORIES.get(code, {})
+        attributes = {
+            name: value
+            for name, value in vars(module).items()
+            if not name.startswith("__")
+        }
+        attributes["FORMATE"] = [
+            (aliases.get(name, name), pattern, validator)
+            for name, pattern, validator in module.FORMATE
+        ]
+        legacy_modules.append(SimpleNamespace(**attributes))
+
+    result = pruefe(text, legacy_modules)
+    categories = result["detected"] + result["review"]
+    return sorted(LEGACY_CONTEXT_CATEGORIES.get(category, category) for category in categories)
+
+
+@app.post("/v2/classify", response_model=ClassificationResponse)
+async def classify(
+    request_body: ClassificationRequest,
+    request: Request,
+    authorization: str | None = Header(default=None),
+):
+    customer = _pruefe_key(authorization, ip=_client_ip(request))
+    return _classify_text(request_body.text, request_body.countries, customer)
+
+
+@app.post("/v1/classify", response_model=LegacyClassificationResponse, deprecated=True)
+async def classify_legacy(
+    request_body: LegacyClassificationRequest,
+    request: Request,
+    authorization: str | None = Header(default=None),
+):
+    customer = _pruefe_key(authorization, ip=_client_ip(request))
+    result = _classify_text(request_body.text, request_body.laender, customer)
+    legacy_levels = {"DETECTED": "SICHER", "REVIEW": "PRUEFEN", "CLEAR": "FREI"}
+    legacy_categories = _legacy_categories(request_body.text, request_body.laender)
+    return LegacyClassificationResponse(
+        stufe=legacy_levels[result.level],
+        kategorien=legacy_categories,
+        anzahl_kategorien=len(legacy_categories),
+        laender=result.countries,
+        request_id=result.request_id,
+        ms=result.ms,
+    )
+
+
+def _health_result() -> tuple[bool, dict]:
     try:
         test = pruefe("Herr Mustermann, IBAN DE89370400440532013000", [de])
         db_conn.execute("SELECT 1").fetchone()
         log_dir = Path(AUDIT_LOG).parent
         ok = (
-            test["stufe"] == "SICHER"
+            test["level"] == "DETECTED"
             and bool(SECURITY_HASH_KEY)
             and log_dir.exists()
             and os.access(log_dir, os.W_OK)
@@ -371,20 +512,43 @@ async def health():
         ok = False
     payload = {
         "status": "ok" if ok else "degraded",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "engine": "modular",
-        "laender": list(LAENDER_MODULE.keys()),
+        "countries": list(LAENDER_MODULE.keys()),
     }
+    return ok, payload
+
+
+@app.get("/v2/health")
+async def health():
+    ok, payload = _health_result()
     return JSONResponse(payload, status_code=200 if ok else 503)
 
 
-@app.get("/v1/stats")
+@app.get("/v1/health", deprecated=True)
+async def health_legacy():
+    ok, payload = _health_result()
+    payload["laender"] = payload.pop("countries")
+    return JSONResponse(payload, status_code=200 if ok else 503)
+
+
+@app.get("/v2/stats")
 async def stats(request: Request, authorization: str | None = Header(default=None)):
     client_ip = _client_ip(request)
     kunde = _pruefe_key(authorization, ip=client_ip, consume=False)
     return {
-        "heute": get_daily_usage(db_conn, kunde["key_ref"]),
+        "today": get_daily_usage(db_conn, kunde["key_ref"]),
         "limit": kunde["limit"],
+        "countries": list(LAENDER_MODULE.keys()),
+    }
+
+
+@app.get("/v1/stats", deprecated=True)
+async def stats_legacy(request: Request, authorization: str | None = Header(default=None)):
+    customer = _pruefe_key(authorization, ip=_client_ip(request), consume=False)
+    return {
+        "heute": get_daily_usage(db_conn, customer["key_ref"]),
+        "limit": customer["limit"],
         "laender": list(LAENDER_MODULE.keys()),
     }
 
@@ -432,7 +596,7 @@ async def request_key(anfrage: KeyAnfrage, request: Request):
 async def checkout(request: Request):
     _check_ip_rate_limit(_client_ip(request))
     if not stripe.api_key or not STRIPE_PRICE_ID:
-        raise HTTPException(503, "Stripe nicht konfiguriert")
+        raise HTTPException(503, "Stripe is not configured")
     session = stripe.checkout.Session.create(
         mode="subscription",
         line_items=[{"price": STRIPE_PRICE_ID, "quantity": 1}],
@@ -483,21 +647,21 @@ def _sende_key_email(email: str, api_key: str):
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
     <tr>
       <td style="padding:6px 12px;background:#f0fdf4;border-radius:4px 0 0 4px;border:1px solid #bbf7d0;border-right:0;">
-        <code style="color:#166534;font-size:13px;font-weight:700;">SICHER</code></td>
+        <code style="color:#166534;font-size:13px;font-weight:700;">DETECTED</code></td>
       <td style="padding:6px 12px;background:#f0fdf4;border-radius:0 4px 4px 0;border:1px solid #bbf7d0;border-left:0;">
         <span style="color:#52525b;font-size:13px;">Strong deterministic signal; review the returned categories</span></td>
     </tr>
     <tr><td colspan="2" style="height:4px;"></td></tr>
     <tr>
       <td style="padding:6px 12px;background:#fefce8;border-radius:4px 0 0 4px;border:1px solid #fef08a;border-right:0;">
-        <code style="color:#854d0e;font-size:13px;font-weight:700;">PRUEFEN</code></td>
+        <code style="color:#854d0e;font-size:13px;font-weight:700;">REVIEW</code></td>
       <td style="padding:6px 12px;background:#fefce8;border-radius:0 4px 4px 0;border:1px solid #fef08a;border-left:0;">
         <span style="color:#52525b;font-size:13px;">Possible personal data (pattern match, no checksum)</span></td>
     </tr>
     <tr><td colspan="2" style="height:4px;"></td></tr>
     <tr>
       <td style="padding:6px 12px;background:#f4f4f5;border-radius:4px 0 0 4px;border:1px solid #e4e4e7;border-right:0;">
-        <code style="color:#52525b;font-size:13px;font-weight:700;">FREI</code></td>
+        <code style="color:#52525b;font-size:13px;font-weight:700;">CLEAR</code></td>
       <td style="padding:6px 12px;background:#f4f4f5;border-radius:0 4px 4px 0;border:1px solid #e4e4e7;border-left:0;">
         <span style="color:#52525b;font-size:13px;">No configured identifier detected; not a legal clearance</span></td>
     </tr>
@@ -505,14 +669,14 @@ def _sende_key_email(email: str, api_key: str):
 
   <!-- Code Example -->
   <div style="background:#1e1e2e;border-radius:8px;padding:20px;overflow-x:auto;">
-    <pre style="margin:0;font-family:'SF Mono',Monaco,Consolas,monospace;font-size:13px;line-height:1.6;color:#cdd6f4;white-space:pre-wrap;word-break:break-all;"><span style="color:#a6adc8;">$</span> <span style="color:#89b4fa;">curl</span> -X POST https://shield.promptandbuild.de/v1/classify \
+    <pre style="margin:0;font-family:'SF Mono',Monaco,Consolas,monospace;font-size:13px;line-height:1.6;color:#cdd6f4;white-space:pre-wrap;word-break:break-all;"><span style="color:#a6adc8;">$</span> <span style="color:#89b4fa;">curl</span> -X POST https://shield.promptandbuild.de/v2/classify \
   -H <span style="color:#a6e3a1;">"Authorization: Bearer {api_key}"</span> \
   -H <span style="color:#a6e3a1;">"Content-Type: application/json"</span> \
   -d <span style="color:#f9e2af;">'{{"text": "IBAN DE89 3704 0044 0532 0130 00"}}'</span></pre>
   </div>
   <div style="background:#0C1222;border-radius:0 0 8px 8px;padding:16px 20px;margin-top:1px;">
     <pre style="margin:0;font-family:'SF Mono',Monaco,Consolas,monospace;font-size:13px;line-height:1.5;color:#cdd6f4;"><span style="color:#a6adc8;">Response:</span>
-<span style="color:#f9e2af;">{{"stufe": "SICHER", "kategorien": ["IBAN"], "ms": 0.3}}</span></pre>
+<span style="color:#f9e2af;">{{"level": "DETECTED", "categories": ["IBAN"], "ms": 0.3}}</span></pre>
   </div>
 </td></tr>
 
@@ -526,7 +690,7 @@ def _sende_key_email(email: str, api_key: str):
     </tr>
     <tr>
       <td style="padding:8px 0;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;">Tax IDs (DE, AT, ES, ...)</td>
-      <td style="padding:8px 0;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;">National IDs (BSN, PESEL, ...)</td>
+      <td style="padding:8px 0;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;">National IDs (DNI, BSN, PESEL, and others)</td>
     </tr>
     <tr>
       <td style="padding:8px 0;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;">Email addresses</td>
@@ -543,7 +707,7 @@ def _sende_key_email(email: str, api_key: str):
 <tr><td style="padding:0 40px 28px;">
   <h2 style="color:#18181b;font-size:16px;font-weight:700;margin:0 0 12px;">Supported countries</h2>
   <p style="color:#52525b;font-size:14px;line-height:1.6;margin:0;">
-    DE, FR, NL, ES, IT, PL, AT, BE, PT, SE. Pass the <code style="background:#f4f4f5;padding:2px 6px;border-radius:4px;font-size:13px;">laender</code> parameter to target specific countries. If omitted, the API scans Germany (<code>de</code>).
+    DE, FR, NL, ES, IT, PL, AT, BE, PT, SE. Pass the <code style="background:#f4f4f5;padding:2px 6px;border-radius:4px;font-size:13px;">countries</code> parameter to target specific countries. If omitted, the API scans Germany (<code>de</code>).
   </p>
 </td></tr>
 
@@ -574,7 +738,7 @@ def _sende_key_email(email: str, api_key: str):
   <p style="margin:0;line-height:2;">
     <a href="https://shield.promptandbuild.de" style="color:#16A34A;font-size:14px;text-decoration:none;">Documentation &amp; API reference</a><br>
     <a href="https://shield.promptandbuild.de/datenschutz" style="color:#16A34A;font-size:14px;text-decoration:none;">Privacy policy</a><br>
-    <a href="https://shield.promptandbuild.de/v1/health" style="color:#16A34A;font-size:14px;text-decoration:none;">Health check endpoint</a>
+    <a href="https://shield.promptandbuild.de/v2/health" style="color:#16A34A;font-size:14px;text-decoration:none;">Health check endpoint</a>
   </p>
 </td></tr>
 
@@ -601,15 +765,15 @@ API KEY: {api_key}
 
 Quick start:
 
-  curl -X POST https://shield.promptandbuild.de/v1/classify \\
+  curl -X POST https://shield.promptandbuild.de/v2/classify \\
     -H "Authorization: Bearer {api_key}" \\
     -H "Content-Type: application/json" \\
     -d '{{"text": "IBAN DE89 3704 0044 0532 0130 00"}}'
 
-The API returns one of three tiers:
-  SICHER  - Strong deterministic signal; review returned categories
-  PRUEFEN - Possible personal data (pattern match)
-  FREI    - No configured identifier detected; not a legal clearance
+The API returns one of three levels:
+  DETECTED - Strong deterministic signal; review returned categories
+  REVIEW   - Possible personal data; human or policy review is required
+  CLEAR    - No configured identifier detected; not a legal clearance
 
 Your plan: Starter (29 EUR/month, 1,000 calls/day, all 10 countries)
 
@@ -648,7 +812,7 @@ async def stripe_webhook(request: Request):
         event = stripe.Webhook.construct_event(payload, sig, STRIPE_WEBHOOK_SECRET)
     except (ValueError, stripe.error.SignatureVerificationError):
         _security_log("webhook_invalid_signature", {"signature_present": bool(sig)})
-        raise HTTPException(400, "Ungueltige Webhook-Signatur")
+        raise HTTPException(400, "Invalid webhook signature")
     if hasattr(event, "to_dict"):
         event = event.to_dict()
 
@@ -741,11 +905,12 @@ async def stripe_webhook(request: Request):
 
 
 _SUCCESS_HTML = """<!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DSGVO Shield - Zahlung erfolgreich</title>
+<link rel="icon" href="data:,">
+<title>DSGVO Shield — Payment successful</title>
 <style>
 body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
 .card { background: #1e293b; border-radius: 16px; padding: 3rem; max-width: 480px; text-align: center; }
@@ -756,10 +921,10 @@ a { color: #3b82f6; }
 </head>
 <body>
 <div class="card">
-<h1>Zahlung erfolgreich</h1>
-<p>Dein API-Key wird in wenigen Sekunden per E-Mail zugestellt.</p>
-<p>Pruefe auch deinen Spam-Ordner.</p>
-<p><a href="/">Zurueck zur Startseite</a></p>
+<h1>Payment successful</h1>
+<p>Your API key will arrive by email within a few seconds.</p>
+<p>Please check your spam folder as well.</p>
+<p><a href="/">Back to the home page</a></p>
 </div>
 </body>
 </html>"""

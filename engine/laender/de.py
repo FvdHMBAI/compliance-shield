@@ -49,17 +49,17 @@ def steuer_id_gueltig(kandidat):
 
 FORMATE = [
     ("IBAN", re.compile(r"\b[A-Z]{2}\d{2}[ ]?(?:[A-Z0-9]{4}[ ]?){2,7}[A-Z0-9]{1,4}\b"), iban_gueltig),
-    ("STEUER_ID", re.compile(r"\b\d{2}[ ]?\d{3}[ ]?\d{3}[ ]?\d{3}\b"), steuer_id_gueltig),
-    ("STEUERNUMMER", re.compile(r"\b\d{2,3}/\d{3}/\d{4,5}\b"), None),
-    ("SOZIALVERSICHERUNG", re.compile(r"\b\d{8}[A-Z]\d{3}\b"), None),
-    ("VERSICHERTENNUMMER", re.compile(r"\b[A-Z]\d{9}\b"), None),
-    ("KFZ_KENNZEICHEN", re.compile(r"\b[A-ZÄÖÜ]{1,3}-[A-Z]{1,2} ?\d{1,4}\b"), None),
-    ("TELEFON_DE", re.compile(r"(?<![\d.])(?:\(0\d{2,5}\)|0\d{2,5})[ /-]?\d[\d \-/]{4,12}\b"), telefon_plausibel),
-    ("TELEFON_INTL", re.compile(r"\+\d{1,3}[ -]?\d{2,5}[ -]?[\d \-]{5,12}\b"), telefon_plausibel),
-    ("AUSWEISNUMMER", re.compile(r"(?i)(?:ausweis|personalausweis)\S*\s+([A-Z0-9]{9,10})\b"), None),
-    ("KREDITKARTE", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
-    ("REISEPASS", re.compile(r"(?i)(?:reisepass|passport)\S*\s+([A-Z0-9]{9,10})\b"), None),
-    ("HANDELSREGISTER", re.compile(r"\b(?:HRA|HRB)\s*\d{3,6}\b"), None),
+    ("TAX_ID", re.compile(r"\b\d{2}[ ]?\d{3}[ ]?\d{3}[ ]?\d{3}\b"), steuer_id_gueltig),
+    ("TAX_NUMBER", re.compile(r"\b\d{2,3}/\d{3}/\d{4,5}\b"), None),
+    ("SOCIAL_SECURITY_NUMBER", re.compile(r"\b\d{8}[A-Z]\d{3}\b"), None),
+    ("HEALTH_INSURANCE_NUMBER", re.compile(r"\b[A-Z]\d{9}\b"), None),
+    ("VEHICLE_REGISTRATION", re.compile(r"\b[A-ZÄÖÜ]{1,3}-[A-Z]{1,2} ?\d{1,4}\b"), None),
+    ("PHONE_DE", re.compile(r"(?<![\d.])(?:\(0\d{2,5}\)|0\d{2,5})[ /-]?\d[\d \-/]{4,12}\b"), telefon_plausibel),
+    ("PHONE_INTL", re.compile(r"\+\d{1,3}[ -]?\d{2,5}[ -]?[\d \-]{5,12}\b"), telefon_plausibel),
+    ("IDENTITY_CARD", re.compile(r"(?i)(?:ausweis|personalausweis)\S*\s+([A-Z0-9]{9,10})\b"), None),
+    ("CREDIT_CARD", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
+    ("PASSPORT", re.compile(r"(?i)(?:reisepass|passport)\S*\s+([A-Z0-9]{9,10})\b"), None),
+    ("COMMERCIAL_REGISTER", re.compile(r"\b(?:HRA|HRB)\s*\d{3,6}\b"), None),
 ]
 
 ANREDE_MUSTER = re.compile(

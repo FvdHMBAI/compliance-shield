@@ -54,15 +54,15 @@ def kreditkarte_gueltig(kandidat):
 
 FORMATE = [
     ("IBAN", re.compile(r"\bPL\d{2}[ ]?(?:\d{4}[ ]?){6}\b"), iban_gueltig),
-    ("PESEL", re.compile(r"\b\d{11}\b"), pesel_gueltig),
-    ("NIP", re.compile(r"(?i)(?:NIP)\s*:?\s*(\d{3}[ -]?\d{3}[ -]?\d{2}[ -]?\d{2})\b"), nip_gueltig),
-    ("REGON", re.compile(r"(?i)(?:REGON)\s*:?\s*(\d{9}(?:\d{5})?)\b"), None),
-    ("KOD_POCZTOWY", re.compile(r"\b\d{2}-\d{3}\b"), None),
-    ("TELEFON_PL", re.compile(r"(?<![\d.])(?:\(?\d{2}\)?\s?)?\d{3}(?:[ -]?\d{3}){2}\b"), telefon_plausibel),
-    ("TELEFON_INTL", re.compile(r"\+48[ -]?\d{3}(?:[ -]?\d{3}){2}\b"), telefon_plausibel),
-    ("KREDITKARTE", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
-    ("DOWOD", re.compile(r"(?i)(?:dow[oó]d|dokument\s+to[zż]samo[sś]ci)\s*:?\s*([A-Z]{3}\d{6})\b"), None),
-    ("PASZPORT", re.compile(r"(?i)(?:paszport|passport)\s*:?\s*([A-Z]{2}\d{7})\b"), None),
+    ("PERSONAL_ID_NUMBER", re.compile(r"\b\d{11}\b"), pesel_gueltig),
+    ("TAX_ID", re.compile(r"(?i)(?:NIP)\s*:?\s*(\d{3}[ -]?\d{3}[ -]?\d{2}[ -]?\d{2})\b"), nip_gueltig),
+    ("BUSINESS_REGISTER_NUMBER", re.compile(r"(?i)(?:REGON)\s*:?\s*(\d{9}(?:\d{5})?)\b"), None),
+    ("POSTAL_CODE", re.compile(r"\b\d{2}-\d{3}\b"), None),
+    ("PHONE_PL", re.compile(r"(?i)(?<!PESEL: )(?<![\d.])(?:\(?\d{2}\)?\s?)?\d{3}(?:[ -]?\d{3}){2}\b"), telefon_plausibel),
+    ("PHONE_INTL", re.compile(r"\+48[ -]?\d{3}(?:[ -]?\d{3}){2}\b"), telefon_plausibel),
+    ("CREDIT_CARD", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
+    ("IDENTITY_CARD", re.compile(r"(?i)(?:dow[oó]d|dokument\s+to[zż]samo[sś]ci)\s*:?\s*([A-Z]{3}\d{6})\b"), None),
+    ("PASSPORT", re.compile(r"(?i)(?:paszport|passport)\s*:?\s*([A-Z]{2}\d{7})\b"), None),
 ]
 
 ANREDE_MUSTER = re.compile(
