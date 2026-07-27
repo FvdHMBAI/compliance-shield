@@ -97,3 +97,14 @@ disabled by default and can only be seeded explicitly in a test environment.
 
 See [SECURITY.md](SECURITY.md). Do not submit real personal data, API keys, or
 customer text in public issues.
+
+## Licensing
+
+DSGVO Shield uses a dual-license model:
+
+- **AGPL-3.0** for open-source use under the terms in [LICENSE](LICENSE);
+- **a separate commercial license** for organizations that require proprietary
+  use, managed operation, support, or contractual service terms.
+
+See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md) for the commercial licensing
+path.
