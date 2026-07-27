@@ -415,6 +415,12 @@
     padding: 2rem 2.5rem;
     max-width: 380px;
   }
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 380px));
+    gap: 1.5rem;
+  }
+  .pricing-card.bundle { border-color: var(--ink); }
   .pricing-header { margin-bottom: 1.5rem; }
   .pricing-header h3 {
     font-family: var(--display);
@@ -457,6 +463,41 @@
     margin-top: 0.8rem;
   }
 
+  /* Evidence, comparison and FAQ */
+  .evidence-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: rgba(45,42,38,0.1);
+    border: 1px solid rgba(45,42,38,0.1);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .evidence-item { background: var(--ground); padding: 1.5rem; }
+  .evidence-item strong {
+    display: block; font-family: var(--display); font-size: 1.65rem;
+    margin-bottom: 0.3rem;
+  }
+  .evidence-item span { color: var(--ink-dim); font-size: 0.8rem; line-height: 1.45; }
+  .comparison {
+    display: block; width: 100%; max-width: 100%; overflow-x: auto;
+    border-collapse: collapse; margin-top: 2rem; font-size: 0.86rem;
+  }
+  .comparison th, .comparison td {
+    padding: 0.9rem; border-bottom: 1px solid rgba(45,42,38,0.1);
+    text-align: left; vertical-align: top;
+  }
+  .comparison th {
+    font-size: 0.75rem; color: var(--ink-faint);
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .comparison td:first-child { font-weight: 600; }
+  .yes { color: var(--green); font-weight: 700; }
+  .faq-list { max-width: 780px; }
+  .faq-item { padding: 1.2rem 0; border-top: 1px solid rgba(45,42,38,0.12); }
+  .faq-item h3 { font-size: 1rem; margin-bottom: 0.4rem; }
+  .faq-item p { color: var(--ink-dim); font-size: 0.88rem; line-height: 1.6; }
+
   /* Footer */
   footer {
     padding: 2rem 1.5rem;
@@ -484,6 +525,10 @@
     .hero-install { flex-direction: column; }
     .hero-install code { border-radius: 4px 4px 0 0; }
     .hero-install a { border-radius: 0 0 4px 4px; justify-content: center; padding: 0.6rem; }
+    .evidence-grid { grid-template-columns: 1fr 1fr; }
+    .pricing-grid { grid-template-columns: 1fr; }
+    .comparison { font-size: 0.75rem; }
+    .comparison th, .comparison td { padding: 0.65rem 0.4rem; }
   }
 </style>
 </head>
@@ -495,6 +540,7 @@
     <div class="nav-links">
       <a href="#how-it-works">How it works</a>
       <a href="#countries">Countries</a>
+      <a href="#evidence">Evidence</a>
       <a href="#api">API</a>
       <a href="#pricing" class="nav-cta">Pricing</a>
     </div>
@@ -502,12 +548,12 @@
 </nav>
 
 <div class="hero">
-  <div class="hero-eyebrow">API-first &middot; Deterministic &middot; 10 country modules</div>
-  <h1>Find personal data in text before it leaks</h1>
-  <p class="hero-sub">A classification API hosted in Germany that scans European text for personal identifiers. IBANs, tax IDs, and national ID numbers across 10 countries. Input text is processed in memory and is not retained.</p>
+  <div class="hero-eyebrow">Available now &middot; Deterministic &middot; Hosted in Germany</div>
+  <h1>Detect European personal data before it leaves your workflow.</h1>
+  <p class="hero-sub">DSGVO Shield adds a personal-data classification gate to any LLM, AI agent, or text workflow that sends text through its HTTP API. It classifies IBANs, tax IDs, national identifiers, credentials, and review-worthy patterns across 10 European countries. No LLM calls. No input-text retention.</p>
   <div class="hero-install">
     <code><span class="prompt">$</span> curl -X POST shield.promptandbuild.de/v2/classify</code>
-    <a href="#api">API Docs</a>
+    <a href="#pricing">Start for 29 EUR</a>
   </div>
   <p class="hero-compat">IBAN &middot; Tax ID &middot; BSN &middot; Personnummer &middot; NIF &middot; Rijksregister &middot; PESEL &middot; Codice Fiscale</p>
 </div>
@@ -538,6 +584,20 @@
     </div>
   </div>
 </div>
+
+<section id="evidence">
+  <div class="wrap">
+    <div class="sec-eyebrow">Measured, not implied</div>
+    <h2 class="sec-title">A security claim you can inspect.</h2>
+    <p class="sec-desc">The engine is evaluated with versioned regression, adversarial, Unicode-evasion, API, database, startup, concurrency, and webhook-security suites.</p>
+    <div class="evidence-grid">
+      <div class="evidence-item"><strong>0.903</strong><span>precision on the internal red-team benchmark</span></div>
+      <div class="evidence-item"><strong>0.966</strong><span>recall on the internal red-team benchmark</span></div>
+      <div class="evidence-item"><strong>0.933</strong><span>F1 score with documented limitations</span></div>
+      <div class="evidence-item"><strong>544</strong><span>engine regression, penetration, and Unicode-evasion checks</span></div>
+    </div>
+  </div>
+</section>
 
 <section id="problem">
   <div class="wrap">
@@ -605,9 +665,9 @@
 
     <div class="stats">
       <div class="stat-item"><div class="stat-num">10</div><div class="stat-label">Countries</div></div>
-      <div class="stat-item"><div class="stat-num">604</div><div class="stat-label">Engine tests & attacks</div></div>
-      <div class="stat-item"><div class="stat-num">3</div><div class="stat-label">Decision tiers</div></div>
-      <div class="stat-item"><div class="stat-num">0</div><div class="stat-label">External calls</div></div>
+      <div class="stat-item"><div class="stat-num">400</div><div class="stat-label">Regression tests</div></div>
+      <div class="stat-item"><div class="stat-num">131</div><div class="stat-label">Attack tests</div></div>
+      <div class="stat-item"><div class="stat-num">13</div><div class="stat-label">Unicode evasions</div></div>
     </div>
   </div>
 </section>
@@ -718,6 +778,25 @@
   </div>
 </section>
 
+<section id="comparison" class="tiers-section">
+  <div class="wrap">
+    <div class="sec-eyebrow">Choose the right layer</div>
+    <h2 class="sec-title">Managed European detection without building a DLP platform.</h2>
+    <p class="sec-desc">Shield is intentionally narrower than a full enterprise DLP suite and easier to adopt than operating and tuning a generic open-source toolkit.</p>
+    <table class="comparison">
+      <thead><tr><th>Capability</th><th>Generic cloud PII API</th><th>Self-hosted toolkit</th><th>DSGVO Shield</th></tr></thead>
+      <tbody>
+        <tr><td>Ready-to-use managed API</td><td class="yes">Yes</td><td>Customer operated</td><td class="yes">Yes</td></tr>
+        <tr><td>Ten European country modules</td><td>Varies</td><td>Requires configuration</td><td class="yes">Included</td></tr>
+        <tr><td>National checksum validation</td><td>Varies</td><td>Recognizer dependent</td><td class="yes">Built in</td></tr>
+        <tr><td>No LLM inference</td><td>Service dependent</td><td class="yes">Possible</td><td class="yes">Guaranteed by design</td></tr>
+        <tr><td>No input-text retention</td><td>Policy dependent</td><td class="yes">Customer controlled</td><td class="yes">Managed-service default</td></tr>
+        <tr><td>Automatic masking or tokenization</td><td class="yes">Often available</td><td class="yes">Often available</td><td>Not yet; classification only</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
 <section class="dark-section" id="api">
   <div class="wrap">
     <div class="sec-eyebrow">Integration</div>
@@ -761,8 +840,9 @@ curl -X POST https://shield.promptandbuild.de/v2/classify \
 <section id="pricing">
   <div class="wrap">
     <div class="sec-eyebrow">Pricing</div>
-    <h2 class="sec-title">Get started in 60 seconds</h2>
-    <p class="sec-desc">Subscribe, receive your API key by email, start classifying. Cancel anytime.</p>
+    <h2 class="sec-title">Start classifying in 60 seconds</h2>
+    <p class="sec-desc">Shield Starter is available now: subscribe, receive your API key by email, and start classifying. The Agent Safety Bundle is available through coordinated early access.</p>
+    <div class="pricing-grid">
     <div class="pricing-card">
       <div class="pricing-header">
         <h3>Starter</h3>
@@ -780,11 +860,42 @@ curl -X POST https://shield.promptandbuild.de/v2/classify \
       <a href="https://buy.stripe.com/28EeVe61N4x40Eqe7Ues001" class="btn-accent btn-checkout" target="_blank" rel="noopener">Get started</a>
       <p class="pricing-note">Secure payment via Stripe. Invoice delivered automatically.</p>
     </div>
+    <div class="pricing-card bundle">
+      <div class="pricing-header">
+        <h3>Agent Safety Bundle</h3>
+        <div class="pricing-price"><span class="pricing-amount">49</span><span class="pricing-currency">EUR</span><span class="pricing-period">/developer/month</span></div>
+      </div>
+      <ul class="pricing-features">
+        <li>Everything in Shield Starter, including 1,000 classifications per API key per day</li>
+        <li>GuardRail Pro with its tested Claude Code adapter</li>
+        <li>Advanced action guards derived from real incidents</li>
+        <li>Audit Trail and penetration-test framework</li>
+        <li>Action security plus data security</li>
+        <li>Coordinated onboarding</li>
+      </ul>
+      <a href="mailto:frederik@frederikvonderheyden.de?subject=Agent%20Safety%20Bundle%20Early%20Access" class="btn-accent btn-checkout">Request bundle access</a>
+      <p class="pricing-note">Early-access bundle. We confirm fit and onboarding before activation.</p>
+    </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-eyebrow">Questions before you integrate</div>
+    <h2 class="sec-title">Know exactly what Shield does.</h2>
+    <div class="faq-list">
+      <div class="faq-item"><h3>Does Shield make an application GDPR compliant?</h3><p>No. Shield is a technical classifier that supports data-handling controls. Compliance depends on your purpose, legal basis, processes, contracts, retention, access controls, and the rest of your system.</p></div>
+      <div class="faq-item"><h3>Does CLEAR prove that a text contains no personal data?</h3><p>No. CLEAR means no configured identifier or review pattern was detected. Apply a policy that matches the risk of your workflow and retain human review where the consequences are high.</p></div>
+      <div class="faq-item"><h3>Do you store the text we submit?</h3><p>The managed API processes input text in memory and does not write it to application logs or the database. Pseudonymized metadata is retained only where needed for security and billing.</p></div>
+      <div class="faq-item"><h3>Does Shield redact or anonymize findings?</h3><p>Not currently. The API classifies the text and returns categories so your workflow can block, route, tag, or transform it. Automated masking is a planned extension.</p></div>
+      <div class="faq-item"><h3>Can existing v1 integrations continue to work?</h3><p>Yes. API v2 is the recommended English contract. API v1 remains available for backward compatibility while existing clients migrate.</p></div>
+    </div>
   </div>
 </section>
 
 <footer>
-  <p>DSGVO Shield by <a href="https://promptandbuild.de">Prompt &amp; Build</a></p>
+  <p>DSGVO Shield by <a href="https://promptandbuild.de">Prompt &amp; Build</a> &middot; Pair it with <a href="https://guardrail.promptandbuild.de">GuardRail</a> for action security</p>
   <p style="margin-top:0.3rem"><a href="https://frederikvonderheyden.de/impressum/" target="_blank" rel="noopener">Legal Notice</a> &middot; <a href="/datenschutz">Privacy Policy</a></p>
   <p class="disclaimer">DSGVO Shield is a text classification tool. It helps identify patterns that may indicate personal data, but it is not a legal compliance solution and does not guarantee detection of all personal data. The classification results are informational and do not constitute legal advice. You are responsible for how you use and act on the results.</p>
 </footer>
