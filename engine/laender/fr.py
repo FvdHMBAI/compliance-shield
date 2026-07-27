@@ -49,16 +49,16 @@ def kreditkarte_gueltig(kandidat):
 
 FORMATE = [
     ("IBAN", re.compile(r"\bFR\d{2}[ ]?(?:[A-Z0-9]{4}[ ]?){5}[A-Z0-9]{3}\b"), iban_gueltig),
-    ("NIR", re.compile(r"\b[12]\s?\d{2}\s?\d{2}\s?\d[0-9AB]\s?\d{3}\s?\d{3}\s?\d{2}\b"), nir_gueltig),
-    ("CARTE_VITALE", re.compile(r"(?i)(?:carte\s+vitale|securite\s+sociale|secu)\s*:?\s*(\d[\d ]{12,16}\d)"), None),
-    ("SIRET", re.compile(r"\b\d{3}[ ]?\d{3}[ ]?\d{3}[ ]?\d{5}\b"), None),
-    ("SIREN", re.compile(r"(?i)(?:SIREN|RCS)\s*:?\s*(\d{3}[ ]?\d{3}[ ]?\d{3})\b"), None),
-    ("CODE_POSTAL", re.compile(r"\b(?:[0-8]\d|9[0-5])\d{3}\b"), None),
-    ("TELEFON_FR", re.compile(r"(?<![\d.])0[1-9](?:[ .-]?\d{2}){4}\b"), telefon_plausibel),
-    ("TELEFON_INTL", re.compile(r"\+33[ -]?\d(?:[ .-]?\d{2}){4}\b"), telefon_plausibel),
-    ("KREDITKARTE", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
-    ("CNI", re.compile(r"(?i)(?:carte\s+(?:nationale\s+)?d'?identit[eé]|CNI)\s*:?\s*([A-Z0-9]{9,12})\b"), None),
-    ("PASSEPORT", re.compile(r"(?i)(?:passeport|passport)\s*:?\s*(\d{2}[A-Z]{2}\d{5})\b"), None),
+    ("SOCIAL_SECURITY_NUMBER", re.compile(r"\b[12]\s?\d{2}\s?\d{2}\s?\d[0-9AB]\s?\d{3}\s?\d{3}\s?\d{2}\b"), nir_gueltig),
+    ("HEALTH_INSURANCE_CARD", re.compile(r"(?i)(?:carte\s+vitale|securite\s+sociale|secu)\s*:?\s*(\d[\d ]{12,16}\d)"), None),
+    ("BUSINESS_ESTABLISHMENT_NUMBER", re.compile(r"\b\d{3}[ ]?\d{3}[ ]?\d{3}[ ]?\d{5}\b"), None),
+    ("BUSINESS_ENTITY_NUMBER", re.compile(r"(?i)(?:SIREN|RCS)\s*:?\s*(\d{3}[ ]?\d{3}[ ]?\d{3})\b"), None),
+    ("POSTAL_CODE", re.compile(r"\b(?:[0-8]\d|9[0-5])\d{3}\b"), None),
+    ("PHONE_FR", re.compile(r"(?<![\d.])0[1-9](?:[ .-]?\d{2}){4}\b"), telefon_plausibel),
+    ("PHONE_INTL", re.compile(r"\+33[ -]?\d(?:[ .-]?\d{2}){4}\b"), telefon_plausibel),
+    ("CREDIT_CARD", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
+    ("IDENTITY_CARD", re.compile(r"(?i)(?:carte\s+(?:nationale\s+)?d'?identit[eé]|CNI)\s*:?\s*([A-Z0-9]{9,12})\b"), None),
+    ("PASSPORT", re.compile(r"(?i)(?:passeport|passport)\s*:?\s*(\d{2}[A-Z]{2}\d{5})\b"), None),
 ]
 
 ANREDE_MUSTER = re.compile(

@@ -48,13 +48,13 @@ def kreditkarte_gueltig(kandidat):
 
 FORMATE = [
     ("IBAN", re.compile(r"\bBE\d{2}[ ]?\d{4}[ ]?\d{4}[ ]?\d{4}\b"), iban_gueltig),
-    ("RIJKSREGISTER", re.compile(r"\b\d{2}[. ]?\d{2}[. ]?\d{2}[- ]?\d{3}[. ]?\d{2}\b"), rijksregister_gueltig),
-    ("ONDERNEMINGSNUMMER", re.compile(r"(?i)(?:ondernemingsnummer|BCE|KBO|BTW)\s*:?\s*(?:BE)?([01]\d{3}[. ]?\d{3}[. ]?\d{3})\b"), None),
-    ("POSTCODE_BE", re.compile(r"(?i)(?:postcode|code\s+postal)\s*:?\s*([1-9]\d{3})\b"), None),
-    ("TELEFON_BE", re.compile(r"(?<![\d.])0[1-9]\d(?:[ .-]?\d){5,6}\b"), telefon_plausibel),
-    ("TELEFON_INTL", re.compile(r"\+32[ -]?\d{1,2}(?:[ .-]?\d){6,7}\b"), telefon_plausibel),
-    ("KREDITKARTE", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
-    ("IDENTITEITSKAART", re.compile(r"(?i)(?:identiteitskaart|carte\s+d'?identit[eé]|eID)\s*:?\s*(\d{3}[ -]?\d{7}[ -]?\d{2})\b"), None),
+    ("PERSONAL_ID_NUMBER", re.compile(r"\b\d{2}[. ]?\d{2}[. ]?\d{2}[- ]?\d{3}[. ]?\d{2}\b"), rijksregister_gueltig),
+    ("ENTERPRISE_NUMBER", re.compile(r"(?i)(?:ondernemingsnummer|BCE|KBO|BTW)\s*:?\s*(?:BE)?([01]\d{3}[. ]?\d{3}[. ]?\d{3})\b"), None),
+    ("POSTAL_CODE", re.compile(r"(?i)(?:postcode|code\s+postal)\s*:?\s*([1-9]\d{3})\b"), None),
+    ("PHONE_BE", re.compile(r"(?<![\d.])0[1-9]\d(?:[ .-]?\d){5,6}\b"), telefon_plausibel),
+    ("PHONE_INTL", re.compile(r"\+32[ -]?\d{1,2}(?:[ .-]?\d){6,7}\b"), telefon_plausibel),
+    ("CREDIT_CARD", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
+    ("IDENTITY_CARD", re.compile(r"(?i)(?:identiteitskaart|carte\s+d'?identit[eé]|eID)\s*:?\s*(\d{3}[ -]?\d{7}[ -]?\d{2})\b"), None),
 ]
 
 ANREDE_MUSTER = re.compile(

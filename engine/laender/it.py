@@ -83,15 +83,15 @@ def kreditkarte_gueltig(kandidat):
 
 FORMATE = [
     ("IBAN", re.compile(r"\bIT\d{2}[ ]?[A-Z][ ]?\d{5}[ ]?\d{5}[ ]?[A-Z0-9]{12}\b"), iban_gueltig),
-    ("CODICE_FISCALE", re.compile(r"\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b"), codice_fiscale_gueltig),
-    ("PARTITA_IVA", re.compile(r"(?i)(?:P\.?\s*IVA|partita\s+iva)\s*:?\s*(?:IT)?(\d{11})\b"), partita_iva_gueltig),
-    ("CAP", re.compile(r"(?i)(?:CAP|C\.A\.P\.|codice\s+(?:di\s+)?avviamento\s+postale|codice\s+postale)\s*:?\s*(\d{5})\b"), None),
-    ("TELEFON_IT", re.compile(r"(?<![\d.])0\d{1,3}(?:[ .-]?\d){5,8}\b"), telefon_plausibel),
-    ("TELEFON_MOBILE", re.compile(r"(?<![\d.])3\d{2}(?:[ .-]?\d){6,7}\b"), telefon_plausibel),
-    ("TELEFON_INTL", re.compile(r"\+39[ -]?(?:0\d{1,3}|3\d{2})(?:[ .-]?\d){5,8}\b"), telefon_plausibel),
-    ("KREDITKARTE", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
-    ("PASSAPORTO", re.compile(r"(?i)(?:passaporto|passport)\s*:?\s*([A-Z]{2}\d{7})\b"), None),
-    ("CARTA_IDENTITA", re.compile(r"(?i)(?:carta\s+(?:d[i']?\s*)?identit[aà]|CI)\s*:?\s*([A-Z]{2}\d{5}[A-Z]{2})\b"), None),
+    ("TAX_CODE", re.compile(r"\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b"), codice_fiscale_gueltig),
+    ("VAT_NUMBER", re.compile(r"(?i)(?:P\.?\s*IVA|partita\s+iva)\s*:?\s*(?:IT)?(\d{11})\b"), partita_iva_gueltig),
+    ("POSTAL_CODE", re.compile(r"(?i)(?:CAP|C\.A\.P\.|codice\s+(?:di\s+)?avviamento\s+postale|codice\s+postale)\s*:?\s*(\d{5})\b"), None),
+    ("PHONE_IT", re.compile(r"(?<![\d.])0\d{1,3}(?:[ .-]?\d){5,8}\b"), telefon_plausibel),
+    ("MOBILE_PHONE", re.compile(r"(?<![\d.])3\d{2}(?:[ .-]?\d){6,7}\b"), telefon_plausibel),
+    ("PHONE_INTL", re.compile(r"\+39[ -]?(?:0\d{1,3}|3\d{2})(?:[ .-]?\d){5,8}\b"), telefon_plausibel),
+    ("CREDIT_CARD", re.compile(r"\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))(?:[ -]?\d){8,15}\b"), kreditkarte_gueltig),
+    ("PASSPORT", re.compile(r"(?i)(?:passaporto|passport)\s*:?\s*([A-Z]{2}\d{7})\b"), None),
+    ("IDENTITY_CARD", re.compile(r"(?i)(?:carta\s+(?:d[i']?\s*)?identit[aà]|CI)\s*:?\s*([A-Z]{2}\d{5}[A-Z]{2})\b"), None),
 ]
 
 ANREDE_MUSTER = re.compile(

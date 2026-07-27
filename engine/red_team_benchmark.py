@@ -75,8 +75,8 @@ NEGATIVE = [
 
 
 def run():
-    tp = sum(pruefe(text, [de])["stufe"] != "FREI" for text in POSITIVE)
-    fp = sum(pruefe(text, [de])["stufe"] != "FREI" for text in NEGATIVE)
+    tp = sum(pruefe(text, [de])["level"] != "CLEAR" for text in POSITIVE)
+    fp = sum(pruefe(text, [de])["level"] != "CLEAR" for text in NEGATIVE)
     fn = len(POSITIVE) - tp
     tn = len(NEGATIVE) - fp
     precision = tp / (tp + fp) if tp + fp else 0
@@ -89,7 +89,7 @@ def run():
     if f1 < 0.90 or recall < 0.90:
         for expected, cases in ((True, POSITIVE), (False, NEGATIVE)):
             for text in cases:
-                detected = pruefe(text, [de])["stufe"] != "FREI"
+                detected = pruefe(text, [de])["level"] != "CLEAR"
                 if detected != expected:
                     print(f"FEHLER expected={expected}: {text!r} -> {pruefe(text, [de])}")
         raise SystemExit(1)
