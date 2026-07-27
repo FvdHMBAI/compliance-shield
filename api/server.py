@@ -9,11 +9,13 @@ Aufruf:
     uvicorn server:app --host 0.0.0.0 --port 8042
 """
 import hashlib
+import hmac
 import json
 import os
 import smtplib
 import sys
 import time
+import uuid
 from datetime import datetime, timezone
 from email.mime.text import MIMEText
 
@@ -25,7 +27,8 @@ from pydantic import BaseModel, Field
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
-from db import init_db, get_key, create_key, deactivate_key
+from db import (init_db, get_key, create_key, deactivate_key, reactivate_key,
+                claim_event, complete_event, fail_event, log_key_ip)
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "engine"))
 from klassifikation import pruefe
@@ -54,13 +57,41 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        origin.strip()
+        for origin in os.environ.get(
+            "SHIELD_ALLOWED_ORIGINS",
+            "https://shield.promptandbuild.de",
+        ).split(",")
+        if origin.strip()
+    ],
     allow_methods=["POST"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
+
+@app.middleware("http")
+async def limit_request_body(request: Request, call_next):
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            if int(content_length) > 65536:
+                return JSONResponse({"detail": "Request body too large"}, status_code=413)
+        except ValueError:
+            return JSONResponse({"detail": "Invalid Content-Length"}, status_code=400)
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > 65536:
+            return JSONResponse({"detail": "Request body too large"}, status_code=413)
+    request._body = bytes(body)
+    return await call_next(request)
+
 DB_PATH = os.environ.get("SHIELD_DB_PATH", "/data/shield.db")
-db_conn = init_db(DB_PATH)
+SEED_TEST_KEYS = os.environ.get("SHIELD_SEED_TEST_KEYS", "false").lower() == "true"
+if SEED_TEST_KEYS and os.environ.get("SHIELD_ENV", "production") != "test":
+    raise RuntimeError("SHIELD_SEED_TEST_KEYS is forbidden outside SHIELD_ENV=test")
+db_conn = init_db(DB_PATH, seed_test_keys=SEED_TEST_KEYS)
 
 stripe.api_key = os.environ.get("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
@@ -70,9 +101,110 @@ SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
 SMTP_USER = os.environ.get("SMTP_USER", "")
 SMTP_PASS = os.environ.get("SMTP_PASS", "")
 SMTP_FROM = os.environ.get("SMTP_FROM", "frederik@frederikvonderheyden.de")
+if not STRIPE_WEBHOOK_SECRET:
+    raise RuntimeError("STRIPE_WEBHOOK_SECRET must be configured before startup")
 
 AUDIT_LOG = "/var/log/dsgvo-shield-audit.log"
+SECURITY_LOG = "/var/log/dsgvo-shield-security.log"
+SECURITY_HASH_KEY = os.environ.get("SHIELD_SECURITY_HASH_KEY", "")
+TRUST_PROXY_HEADERS = os.environ.get("SHIELD_TRUST_PROXY_HEADERS", "false").lower() == "true"
+TRUSTED_PROXY_IPS = {
+    value.strip()
+    for value in os.environ.get("SHIELD_TRUSTED_PROXY_IPS", "").split(",")
+    if value.strip()
+}
+if not SECURITY_HASH_KEY:
+    raise RuntimeError("SHIELD_SECURITY_HASH_KEY must be configured before startup")
 nutzung = {}
+
+# --- Anti-Abuse: IP Rate Limiting + Failed Auth Tracking ---
+from collections import defaultdict
+
+MAX_IPS_PER_KEY = 5
+MAX_FAILED_AUTH_PER_IP = 10
+MAX_REQUESTS_PER_IP_PER_MINUTE = 60
+
+_ip_request_log: dict[str, list[float]] = defaultdict(list)
+_ip_failed_auth: dict[str, list[float]] = defaultdict(list)
+
+
+def _append_json_log(path: str, entry: dict, retention_days: int) -> None:
+    """Schreibt Metadaten mit täglicher Rotation und begrenzter Aufbewahrung."""
+    log_path = Path(path)
+    now = datetime.now(timezone.utc)
+    try:
+        if log_path.exists():
+            modified = datetime.fromtimestamp(log_path.stat().st_mtime, timezone.utc)
+            if modified.date() != now.date():
+                rotated = log_path.with_name(f"{log_path.name}.{modified:%Y-%m-%d}")
+                os.replace(log_path, rotated)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        os.chmod(log_path, 0o600)
+        cutoff = now.timestamp() - retention_days * 86400
+        for candidate in log_path.parent.glob(f"{log_path.name}.*"):
+            if candidate.is_file() and candidate.stat().st_mtime < cutoff:
+                candidate.unlink()
+    except OSError:
+        # Klassifikation darf bei einem vorübergehenden Logging-Fehler nicht
+        # ausfallen; Monitoring muss fehlende Logdateien separat erkennen.
+        return
+
+
+def _fingerprint(value: str) -> str:
+    """Erzeugt eine nicht umkehrbare, installationsgebundene Referenz."""
+    if not SECURITY_HASH_KEY:
+        raise RuntimeError("SHIELD_SECURITY_HASH_KEY must be configured")
+    return hmac.new(
+        SECURITY_HASH_KEY.encode(),
+        value.encode(),
+        hashlib.sha256,
+    ).hexdigest()[:24]
+
+
+def _client_ip(request: Request) -> str:
+    peer = request.client.host if request.client else "unknown"
+    if TRUST_PROXY_HEADERS and peer in TRUSTED_PROXY_IPS:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        if forwarded:
+            chain = [value.strip() for value in forwarded.split(",") if value.strip()]
+            for candidate in reversed(chain):
+                if candidate not in TRUSTED_PROXY_IPS:
+                    return candidate
+    return peer
+
+
+def _security_log(event: str, detail: dict):
+    entry = {"ts": datetime.now(timezone.utc).isoformat(), "event": event, **detail}
+    _append_json_log(SECURITY_LOG, entry, retention_days=30)
+
+
+def _check_ip_rate_limit(ip: str):
+    ip_ref = _fingerprint(ip)
+    now = time.time()
+    window = [t for t in _ip_request_log[ip_ref] if now - t < 60]
+    _ip_request_log[ip_ref] = window
+    if len(window) >= MAX_REQUESTS_PER_IP_PER_MINUTE:
+        _security_log("ip_rate_limit", {"ip_ref": ip_ref, "count": len(window)})
+        raise HTTPException(429, "Too many requests. Try again in a minute.")
+    _ip_request_log[ip_ref].append(now)
+
+
+def _check_ip_banned(ip: str):
+    ip_ref = _fingerprint(ip)
+    now = time.time()
+    window = [t for t in _ip_failed_auth[ip_ref] if now - t < 3600]
+    _ip_failed_auth[ip_ref] = window
+    if len(window) >= MAX_FAILED_AUTH_PER_IP:
+        _security_log("ip_banned", {"ip_ref": ip_ref, "failed_attempts": len(window)})
+        raise HTTPException(403, "Too many failed authentication attempts. Try again later.")
+
+
+def _record_failed_auth(ip: str):
+    ip_ref = _fingerprint(ip)
+    _ip_failed_auth[ip_ref].append(time.time())
+    _security_log("failed_auth", {"ip_ref": ip_ref, "total_1h": len(_ip_failed_auth[ip_ref])})
 
 
 class KlassifikationsAnfrage(BaseModel):
@@ -90,18 +222,36 @@ class KlassifikationsAntwort(BaseModel):
     ms: float
 
 
-def _pruefe_key(auth: str | None) -> dict:
+def _pruefe_key(auth: str | None, ip: str = "unknown") -> dict:
+    _check_ip_banned(ip)
+    _check_ip_rate_limit(ip)
     if not auth or not auth.startswith("Bearer "):
+        _record_failed_auth(ip)
         raise HTTPException(401, "Kein API-Key. Header: Authorization: Bearer <key>")
     key_str = auth.removeprefix("Bearer ").strip()
+    if len(key_str) > 200:
+        _record_failed_auth(ip)
+        raise HTTPException(401, "Invalid API key format")
     kunde = get_key(db_conn, key_str)
     if not kunde:
+        _record_failed_auth(ip)
         raise HTTPException(403, "Ungültiger oder deaktivierter API-Key")
     heute = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    zaehler_key = f"{key_str}:{heute}"
+    key_ref = _fingerprint(key_str)
+    zaehler_key = f"{key_ref}:{heute}"
     nutzung[zaehler_key] = nutzung.get(zaehler_key, 0) + 1
     if nutzung[zaehler_key] > kunde["limit"]:
         raise HTTPException(429, f"Tageslimit erreicht ({kunde['limit']} Klassifikationen)")
+    unique_ips = log_key_ip(db_conn, key_ref, _fingerprint(ip))
+    if unique_ips > MAX_IPS_PER_KEY:
+        _security_log("key_sharing_blocked", {
+            "key_ref": key_ref,
+            "ip_ref": _fingerprint(ip),
+            "unique_ips": unique_ips,
+        })
+        raise HTTPException(403,
+            f"API key used from too many locations ({unique_ips} IPs today, max {MAX_IPS_PER_KEY}). "
+            "Contact frederik@frederikvonderheyden.de if this is legitimate use.")
     return kunde
 
 
@@ -116,22 +266,18 @@ def _audit(request_id: str, kunde: str, stufe: str, kategorien: list, ms: float,
         "text_bytes": text_laenge,
         "ms": round(ms, 1),
     }
-    try:
-        with open(AUDIT_LOG, "a") as f:
-            f.write(json.dumps(eintrag, ensure_ascii=False) + "\n")
-    except OSError:
-        pass
+    _append_json_log(AUDIT_LOG, eintrag, retention_days=90)
 
 
 @app.post("/v1/classify", response_model=KlassifikationsAntwort)
 async def klassifiziere(
     anfrage: KlassifikationsAnfrage,
+    request: Request,
     authorization: str | None = Header(default=None),
 ):
-    kunde = _pruefe_key(authorization)
-    request_id = hashlib.sha256(
-        f"{time.time_ns()}{anfrage.text[:50]}".encode()
-    ).hexdigest()[:12]
+    client_ip = _client_ip(request)
+    kunde = _pruefe_key(authorization, ip=client_ip)
+    request_id = uuid.uuid4().hex[:16]
 
     module = []
     for code in anfrage.laender:
@@ -147,7 +293,15 @@ async def klassifiziere(
 
     alle_kategorien = ergebnis["sicher"] + ergebnis["pruefen"]
 
-    _audit(request_id, kunde["kunde"], ergebnis["stufe"], alle_kategorien, ms, len(anfrage.text), anfrage.laender)
+    _audit(
+        request_id,
+        _fingerprint(kunde["key"]),
+        ergebnis["stufe"],
+        alle_kategorien,
+        ms,
+        len(anfrage.text),
+        anfrage.laender,
+    )
 
     return KlassifikationsAntwort(
         stufe=ergebnis["stufe"],
@@ -163,24 +317,32 @@ async def klassifiziere(
 async def health():
     try:
         test = pruefe("Herr Mustermann, IBAN DE89370400440532013000", [de])
-        ok = test["stufe"] == "SICHER"
+        db_conn.execute("SELECT 1").fetchone()
+        log_dir = Path(AUDIT_LOG).parent
+        ok = (
+            test["stufe"] == "SICHER"
+            and bool(SECURITY_HASH_KEY)
+            and log_dir.exists()
+            and os.access(log_dir, os.W_OK)
+        )
     except Exception:
         ok = False
-    return {
+    payload = {
         "status": "ok" if ok else "degraded",
         "version": "0.3.0",
         "engine": "modular",
         "laender": list(LAENDER_MODULE.keys()),
     }
+    return JSONResponse(payload, status_code=200 if ok else 503)
 
 
 @app.get("/v1/stats")
-async def stats(authorization: str | None = Header(default=None)):
-    kunde = _pruefe_key(authorization)
+async def stats(request: Request, authorization: str | None = Header(default=None)):
+    client_ip = _client_ip(request)
+    kunde = _pruefe_key(authorization, ip=client_ip)
     heute = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    zaehler_key = f"{kunde['key']}:{heute}"
+    zaehler_key = f"{_fingerprint(kunde['key'])}:{heute}"
     return {
-        "kunde": kunde["kunde"],
         "heute": nutzung.get(zaehler_key, 0),
         "limit": kunde["limit"],
         "laender": list(LAENDER_MODULE.keys()),
@@ -209,7 +371,8 @@ class KeyAnfrage(BaseModel):
 
 
 @app.post("/v1/request-key")
-async def request_key(anfrage: KeyAnfrage):
+async def request_key(anfrage: KeyAnfrage, request: Request):
+    _check_ip_rate_limit(_client_ip(request))
     eintrag = {
         "ts": datetime.now(timezone.utc).isoformat(),
         "name": anfrage.name,
@@ -217,16 +380,17 @@ async def request_key(anfrage: KeyAnfrage):
         "usecase": anfrage.usecase,
         "details": anfrage.details,
     }
-    try:
-        with open("/var/log/dsgvo-shield-key-requests.log", "a") as f:
-            f.write(json.dumps(eintrag, ensure_ascii=False) + "\n")
-    except OSError:
-        pass
+    _append_json_log(
+        "/var/log/dsgvo-shield-key-requests.log",
+        eintrag,
+        retention_days=180,
+    )
     return {"status": "received"}
 
 
 @app.post("/v1/checkout")
-async def checkout():
+async def checkout(request: Request):
+    _check_ip_rate_limit(_client_ip(request))
     if not stripe.api_key or not STRIPE_PRICE_ID:
         raise HTTPException(503, "Stripe nicht konfiguriert")
     session = stripe.checkout.Session.create(
@@ -239,41 +403,201 @@ async def checkout():
 
 
 def _sende_key_email(email: str, api_key: str):
-    body = f"""Hallo,
+    html = f"""<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:40px 20px;">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
 
-dein API-Key fuer DSGVO Shield ist bereit:
+<!-- Header -->
+<tr><td style="background:#0C1222;padding:32px 40px;">
+  <span style="color:#16A34A;font-size:24px;font-weight:700;letter-spacing:1px;">DSGVO SHIELD</span>
+  <p style="color:#94A3B8;font-size:13px;margin:6px 0 0;letter-spacing:2px;">PII CLASSIFICATION API</p>
+</td></tr>
 
-  {api_key}
+<!-- Welcome -->
+<tr><td style="padding:36px 40px 24px;">
+  <h1 style="color:#18181b;font-size:22px;font-weight:700;margin:0 0 12px;">Your API key is ready</h1>
+  <p style="color:#52525b;font-size:15px;line-height:1.6;margin:0;">
+    Your subscription is active. Below is everything you need to start classifying text for personal data.
+  </p>
+</td></tr>
 
-Quickstart:
+<!-- API Key Box -->
+<tr><td style="padding:0 40px 28px;">
+  <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:20px 24px;">
+    <p style="color:#16A34A;font-size:11px;font-weight:600;letter-spacing:2px;margin:0 0 8px;">YOUR API KEY</p>
+    <code style="font-size:15px;color:#166534;word-break:break-all;font-family:'SF Mono',Monaco,Consolas,monospace;">{api_key}</code>
+  </div>
+  <p style="color:#a1a1aa;font-size:12px;margin:8px 0 0;">Keep this key private. Do not share it or commit it to version control.</p>
+</td></tr>
+
+<!-- Quick Start -->
+<tr><td style="padding:0 40px 28px;">
+  <h2 style="color:#18181b;font-size:16px;font-weight:700;margin:0 0 12px;">Quick start</h2>
+  <p style="color:#52525b;font-size:14px;line-height:1.6;margin:0 0 12px;">
+    Send a POST request to classify any text. The API returns one of three tiers:
+  </p>
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
+    <tr>
+      <td style="padding:6px 12px;background:#f0fdf4;border-radius:4px 0 0 4px;border:1px solid #bbf7d0;border-right:0;">
+        <code style="color:#166534;font-size:13px;font-weight:700;">SICHER</code></td>
+      <td style="padding:6px 12px;background:#f0fdf4;border-radius:0 4px 4px 0;border:1px solid #bbf7d0;border-left:0;">
+        <span style="color:#52525b;font-size:13px;">Strong deterministic signal; review the returned categories</span></td>
+    </tr>
+    <tr><td colspan="2" style="height:4px;"></td></tr>
+    <tr>
+      <td style="padding:6px 12px;background:#fefce8;border-radius:4px 0 0 4px;border:1px solid #fef08a;border-right:0;">
+        <code style="color:#854d0e;font-size:13px;font-weight:700;">PRUEFEN</code></td>
+      <td style="padding:6px 12px;background:#fefce8;border-radius:0 4px 4px 0;border:1px solid #fef08a;border-left:0;">
+        <span style="color:#52525b;font-size:13px;">Possible personal data (pattern match, no checksum)</span></td>
+    </tr>
+    <tr><td colspan="2" style="height:4px;"></td></tr>
+    <tr>
+      <td style="padding:6px 12px;background:#f4f4f5;border-radius:4px 0 0 4px;border:1px solid #e4e4e7;border-right:0;">
+        <code style="color:#52525b;font-size:13px;font-weight:700;">FREI</code></td>
+      <td style="padding:6px 12px;background:#f4f4f5;border-radius:0 4px 4px 0;border:1px solid #e4e4e7;border-left:0;">
+        <span style="color:#52525b;font-size:13px;">No configured identifier detected; not a legal clearance</span></td>
+    </tr>
+  </table>
+
+  <!-- Code Example -->
+  <div style="background:#1e1e2e;border-radius:8px;padding:20px;overflow-x:auto;">
+    <pre style="margin:0;font-family:'SF Mono',Monaco,Consolas,monospace;font-size:13px;line-height:1.6;color:#cdd6f4;white-space:pre-wrap;word-break:break-all;"><span style="color:#a6adc8;">$</span> <span style="color:#89b4fa;">curl</span> -X POST https://shield.promptandbuild.de/v1/classify \
+  -H <span style="color:#a6e3a1;">"Authorization: Bearer {api_key}"</span> \
+  -H <span style="color:#a6e3a1;">"Content-Type: application/json"</span> \
+  -d <span style="color:#f9e2af;">'{{"text": "IBAN DE89 3704 0044 0532 0130 00"}}'</span></pre>
+  </div>
+  <div style="background:#0C1222;border-radius:0 0 8px 8px;padding:16px 20px;margin-top:1px;">
+    <pre style="margin:0;font-family:'SF Mono',Monaco,Consolas,monospace;font-size:13px;line-height:1.5;color:#cdd6f4;"><span style="color:#a6adc8;">Response:</span>
+<span style="color:#f9e2af;">{{"stufe": "SICHER", "kategorien": ["IBAN"], "ms": 0.3}}</span></pre>
+  </div>
+</td></tr>
+
+<!-- What it detects -->
+<tr><td style="padding:0 40px 28px;">
+  <h2 style="color:#18181b;font-size:16px;font-weight:700;margin:0 0 12px;">What it detects</h2>
+  <table width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td style="padding:8px 0;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;" width="50%">IBANs (Mod97 validated)</td>
+      <td style="padding:8px 0;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;" width="50%">Credit cards (Luhn)</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 0;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;">Tax IDs (DE, AT, ES, ...)</td>
+      <td style="padding:8px 0;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;">National IDs (BSN, PESEL, ...)</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 0;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;">Email addresses</td>
+      <td style="padding:8px 0;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;">Phone numbers</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 0;color:#52525b;font-size:14px;">Names (with salutation context)</td>
+      <td style="padding:8px 0;color:#52525b;font-size:14px;">Addresses, health data, secrets</td>
+    </tr>
+  </table>
+</td></tr>
+
+<!-- Countries -->
+<tr><td style="padding:0 40px 28px;">
+  <h2 style="color:#18181b;font-size:16px;font-weight:700;margin:0 0 12px;">Supported countries</h2>
+  <p style="color:#52525b;font-size:14px;line-height:1.6;margin:0;">
+    DE, FR, NL, ES, IT, PL, AT, BE, PT, SE. Pass the <code style="background:#f4f4f5;padding:2px 6px;border-radius:4px;font-size:13px;">laender</code> parameter to target specific countries. If omitted, the API scans Germany (<code>de</code>).
+  </p>
+</td></tr>
+
+<!-- Your plan -->
+<tr><td style="padding:0 40px 28px;">
+  <div style="background:#f4f4f5;border-radius:8px;padding:20px 24px;">
+    <h2 style="color:#18181b;font-size:16px;font-weight:700;margin:0 0 8px;">Your plan</h2>
+    <table width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td style="color:#52525b;font-size:14px;padding:4px 0;">Starter</td>
+        <td style="color:#18181b;font-size:14px;font-weight:600;padding:4px 0;text-align:right;">29 EUR / month</td>
+      </tr>
+      <tr>
+        <td style="color:#52525b;font-size:14px;padding:4px 0;">Daily limit</td>
+        <td style="color:#18181b;font-size:14px;font-weight:600;padding:4px 0;text-align:right;">1,000 classifications</td>
+      </tr>
+      <tr>
+        <td style="color:#52525b;font-size:14px;padding:4px 0;">Countries</td>
+        <td style="color:#18181b;font-size:14px;font-weight:600;padding:4px 0;text-align:right;">All 10</td>
+      </tr>
+    </table>
+  </div>
+</td></tr>
+
+<!-- Useful links -->
+<tr><td style="padding:0 40px 36px;">
+  <h2 style="color:#18181b;font-size:16px;font-weight:700;margin:0 0 12px;">Useful links</h2>
+  <p style="margin:0;line-height:2;">
+    <a href="https://shield.promptandbuild.de" style="color:#16A34A;font-size:14px;text-decoration:none;">Documentation &amp; API reference</a><br>
+    <a href="https://shield.promptandbuild.de/datenschutz" style="color:#16A34A;font-size:14px;text-decoration:none;">Privacy policy</a><br>
+    <a href="https://shield.promptandbuild.de/v1/health" style="color:#16A34A;font-size:14px;text-decoration:none;">Health check endpoint</a>
+  </p>
+</td></tr>
+
+<!-- Footer -->
+<tr><td style="background:#f9fafb;padding:24px 40px;border-top:1px solid #f4f4f5;">
+  <p style="color:#a1a1aa;font-size:13px;line-height:1.6;margin:0;">
+    Questions? Reply to this email or write to
+    <a href="mailto:frederik@frederikvonderheyden.de" style="color:#16A34A;text-decoration:none;">frederik@frederikvonderheyden.de</a>
+  </p>
+  <p style="color:#d4d4d8;font-size:12px;margin:12px 0 0;">
+    DSGVO Shield by Frederik von der Heyden. German API hosting. Input text is not retained.
+  </p>
+</td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>"""
+
+    plain = f"""Your DSGVO Shield API key is ready.
+
+API KEY: {api_key}
+
+Quick start:
 
   curl -X POST https://shield.promptandbuild.de/v1/classify \\
     -H "Authorization: Bearer {api_key}" \\
     -H "Content-Type: application/json" \\
-    -d '{{"text": "Herr Mueller, IBAN DE89370400440532013000", "laender": ["de"]}}'
+    -d '{{"text": "IBAN DE89 3704 0044 0532 0130 00"}}'
 
-Dein Tarif: Starter (29 EUR/Monat, 1.000 Calls/Tag, alle 10 Laender)
+The API returns one of three tiers:
+  SICHER  - Strong deterministic signal; review returned categories
+  PRUEFEN - Possible personal data (pattern match)
+  FREI    - No configured identifier detected; not a legal clearance
 
-Dokumentation: https://shield.promptandbuild.de
-Datenschutz: https://shield.promptandbuild.de/datenschutz
+Your plan: Starter (29 EUR/month, 1,000 calls/day, all 10 countries)
 
-Bei Fragen: frederik@frederikvonderheyden.de
+Docs: https://shield.promptandbuild.de
+Privacy: https://shield.promptandbuild.de/datenschutz
+Questions: frederik@frederikvonderheyden.de
 """
-    msg = MIMEText(body, "plain", "utf-8")
-    msg["Subject"] = "Dein DSGVO Shield API-Key"
+
+    from email.mime.multipart import MIMEMultipart
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = "Your DSGVO Shield API Key"
     msg["From"] = SMTP_FROM
     msg["To"] = email
+    msg.attach(MIMEText(plain, "plain", "utf-8"))
+    msg.attach(MIMEText(html, "html", "utf-8"))
     try:
         with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10) as srv:
             srv.starttls()
             srv.login(SMTP_USER, SMTP_PASS)
             srv.send_message(msg)
     except Exception as e:
-        try:
-            with open("/var/log/dsgvo-shield-audit.log", "a") as f:
-                f.write(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), "error": "smtp_failed", "email": email, "detail": str(e)}, ensure_ascii=False) + "\n")
-        except OSError:
-            pass
+        _append_json_log(AUDIT_LOG, {
+            "ts": datetime.now(timezone.utc).isoformat(),
+            "error": "smtp_failed",
+            "recipient_ref": _fingerprint(email),
+            "detail": type(e).__name__,
+        }, retention_days=90)
+        raise RuntimeError("API-key delivery failed") from e
 
 
 @app.post("/v1/stripe-webhook")
@@ -283,23 +607,76 @@ async def stripe_webhook(request: Request):
     try:
         event = stripe.Webhook.construct_event(payload, sig, STRIPE_WEBHOOK_SECRET)
     except (ValueError, stripe.error.SignatureVerificationError):
+        _security_log("webhook_invalid_signature", {"signature_present": bool(sig)})
         raise HTTPException(400, "Ungueltige Webhook-Signatur")
 
-    if event["type"] == "checkout.session.completed":
-        session = event["data"]["object"]
-        email = session.get("customer_email") or session.get("customer_details", {}).get("email", "")
-        customer_id = session.get("customer", "")
-        subscription_id = session.get("subscription", "")
-        if email and subscription_id:
+    event_id = event.get("id", "")
+    event_type = event["type"]
+
+    if not claim_event(db_conn, event_id, event_type):
+        _security_log("webhook_duplicate", {
+            "event_ref": _fingerprint(event_id),
+            "type": event_type,
+        })
+        return {"received": True, "duplicate": True}
+
+    try:
+        if event_type == "checkout.session.completed":
+            session = event["data"]["object"]
+            email = session.get("customer_email") or session.get("customer_details", {}).get("email", "")
+            customer_id = session.get("customer", "")
+            subscription_id = session.get("subscription", "")
+            if not email or not subscription_id:
+                raise ValueError("Checkout event lacks customer email or subscription")
             api_key = create_key(db_conn, email, customer_id, subscription_id, limit_tag=1000)
             _sende_key_email(email, api_key)
+            _security_log("key_created", {
+                "customer_ref": _fingerprint(email),
+                "subscription_ref": _fingerprint(subscription_id),
+            })
 
-    elif event["type"] == "customer.subscription.deleted":
-        subscription = event["data"]["object"]
-        subscription_id = subscription.get("id", "")
-        if subscription_id:
-            deactivate_key(db_conn, subscription_id)
+        elif event_type == "customer.subscription.deleted":
+            subscription = event["data"]["object"]
+            subscription_id = subscription.get("id", "")
+            if subscription_id:
+                deactivated = deactivate_key(db_conn, subscription_id)
+                _security_log("subscription_deleted", {
+                    "subscription_ref": _fingerprint(subscription_id),
+                    "key_deactivated": deactivated,
+                })
 
+        elif event_type == "customer.subscription.updated":
+            subscription = event["data"]["object"]
+            subscription_id = subscription.get("id", "")
+            status = subscription.get("status", "")
+            if subscription_id:
+                if status in ("past_due", "unpaid"):
+                    deactivated = deactivate_key(db_conn, subscription_id)
+                    _security_log("subscription_past_due", {
+                        "subscription_ref": _fingerprint(subscription_id),
+                        "status": status,
+                        "key_deactivated": deactivated,
+                    })
+                elif status == "active":
+                    reactivated = reactivate_key(db_conn, subscription_id)
+                    if reactivated:
+                        _security_log("subscription_reactivated", {
+                            "subscription_ref": _fingerprint(subscription_id),
+                        })
+
+        elif event_type == "invoice.payment_failed":
+            invoice = event["data"]["object"]
+            subscription_id = invoice.get("subscription", "")
+            attempt = invoice.get("attempt_count", 0)
+            _security_log("payment_failed", {
+                "subscription_ref": _fingerprint(subscription_id),
+                "attempt": attempt,
+            })
+
+        complete_event(db_conn, event_id)
+    except Exception:
+        fail_event(db_conn, event_id)
+        raise
     return {"received": True}
 
 

@@ -95,7 +95,7 @@ FORMATE = [
 ]
 
 ANREDE_MUSTER = re.compile(
-    r"(?i)\b(?:signore|signora|signorina|sig\.?|sig\.?ra|sig\.?na|"
+    r"(?i)\b(?:signor[ea]?|signorina|sig\.?|sig\.?ra|sig\.?na|"
     r"gentile|gentilissimo|gentilissima|egregio|egregia|spettabile|"
     r"dott\.?|prof\.?|ing\.?|avv\.?)\s+"
     r"(?:(?:di|del|della|dei|degli|delle|lo|la)\s+)*"

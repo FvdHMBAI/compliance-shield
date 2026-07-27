@@ -7,6 +7,7 @@ services:
     restart: unless-stopped
     volumes:
       - shield-data:/data
+      - shield-logs:/var/log
     env_file:
       - .env
     expose:
@@ -24,6 +25,7 @@ services:
 
 volumes:
   shield-data:
+  shield-logs:
 
 networks:
   coolify:

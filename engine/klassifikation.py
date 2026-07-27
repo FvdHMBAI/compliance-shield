@@ -154,9 +154,11 @@ def pruefe(text, laender_module):
     # Schwache Signale
     if not unterdrueckt:
         technik_gesamt = [getattr(m, "TECHNIK", None) for m in laender_module]
+        keine_namen_gesamt = set()
+        for m in laender_module:
+            keine_namen_gesamt |= getattr(m, "KEINE_NAMEN", set())
         for modul in laender_module:
             name_paar = getattr(modul, "NAME_PAAR", None)
-            keine_namen = getattr(modul, "KEINE_NAMEN", set())
             if name_paar:
                 for treffer in name_paar.finditer(text):
                     kandidat = treffer.group(0)
@@ -165,7 +167,7 @@ def pruefe(text, laender_module):
                     if maschinentext:
                         continue
                     woerter = kandidat.lower().split()
-                    if any(w in keine_namen for w in woerter):
+                    if any(w in keine_namen_gesamt for w in woerter):
                         continue
                     pruefen.append("NAME_VERMUTET")
                     break
