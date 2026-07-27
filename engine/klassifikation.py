@@ -16,6 +16,7 @@ Plugins in engine/laender/. Jedes Plugin liefert:
   TECHNIK          Regex fuer anbieterspezifische Fachbegriffe (Unterdrueckung)
 """
 import re
+import unicodedata
 
 # ── Sprachuebergreifende Muster ──────────────────────────────────────────────
 
@@ -59,9 +60,13 @@ HTML_NAMED = {"&auml;": "ae", "&ouml;": "oe", "&uuml;": "ue", "&szlig;": "ss",
 
 
 def _normalisiere(text):
-    for entity, ersatz in HTML_NAMED.items():
-        text = text.replace(entity, ersatz)
-    text = HTML_ENTITY.sub(lambda m: chr(int(m.group(1))), text)
+    text = unicodedata.normalize("NFKC", text)
+    text = "".join(char for char in text if unicodedata.category(char) != "Cf")
+    text = text.replace("\u00a0", " ")
+    if "&#" in text or "&a" in text or "&o" in text or "&u" in text or "&s" in text:
+        for entity, ersatz in HTML_NAMED.items():
+            text = text.replace(entity, ersatz)
+        text = HTML_ENTITY.sub(lambda m: chr(int(m.group(1))), text)
     return text
 
 
@@ -80,8 +85,7 @@ def pruefe(text, laender_module):
     if not text or not text.strip():
         return {"stufe": "FREI", "sicher": [], "pruefen": []}
 
-    if "&#" in text or "&a" in text or "&o" in text or "&u" in text or "&s" in text:
-        text = _normalisiere(text)
+    text = _normalisiere(text)
 
     if not isinstance(laender_module, (list, tuple)):
         laender_module = [laender_module]
@@ -132,15 +136,21 @@ def pruefe(text, laender_module):
         for modul in laender_module:
             anrede = getattr(modul, "ANREDE_MUSTER", None)
             ausnahmen = getattr(modul, "ANREDE_AUSNAHMEN", set())
+            technik = getattr(modul, "TECHNIK", None)
             if anrede:
                 for treffer in anrede.finditer(text):
-                    if treffer.group(1).lower() not in ausnahmen:
+                    kandidat = treffer.group(1)
+                    if kandidat.lower() not in ausnahmen and not (technik and technik.search(kandidat)):
                         sicher.append("PERSON_ANREDE")
                         break
 
             feld = getattr(modul, "FELD_MUSTER", None)
-            if feld and feld.search(text):
-                sicher.append("PERSON_FELD")
+            if feld:
+                for treffer in feld.finditer(text):
+                    if text[treffer.end():].lstrip().startswith("@"):
+                        continue
+                    sicher.append("PERSON_FELD")
+                    break
 
             geburt = getattr(modul, "GEBURT_MUSTER", None)
             if geburt and geburt.search(text):
@@ -148,8 +158,11 @@ def pruefe(text, laender_module):
 
             kennung = getattr(modul, "KENNUNG_PERSON", None)
             gesundheit = getattr(modul, "GESUNDHEIT", None)
-            if kennung and gesundheit and kennung.search(text) and gesundheit.search(text):
-                sicher.append("GESUNDHEIT_ZU_KENNUNG")
+            kennung_treffer = kennung.search(text) if kennung else None
+            if kennung_treffer:
+                sicher.append("PERSON_KENNUNG")
+                if gesundheit and gesundheit.search(text):
+                    sicher.append("GESUNDHEIT_ZU_KENNUNG")
 
     # Schwache Signale
     if not unterdrueckt:
