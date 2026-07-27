@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-dev.txt
       - run: python3 engine/test_engine.py
       - run: python3 engine/test_pentest.py
       - run: python3 engine/test_unicode_adversarial.py
