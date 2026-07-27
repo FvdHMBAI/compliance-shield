@@ -1,0 +1,17 @@
+# Reviewed synthetic fixtures used to verify Shield's own secret detection.
+# Each entry is an exact Gitleaks fingerprint. New or changed findings still fail.
+93f3cd368de690fc91b881c937e051f451d9f024:engine/test_pentest.py:stripe-access-token:160
+55bd53ad61c2a2ad070e3fbf98737a3970c77ce3:engine/red_team_benchmark.py:generic-api-key:34
+55bd53ad61c2a2ad070e3fbf98737a3970c77ce3:engine/red_team_benchmark.py:stripe-access-token:33
+2eef2535e1c9f8932034f32127bfd5636033dedf:docs/superpowers/specs/2026-07-25-self-service-monetarisierung-design.md:curl-auth-header:89
+406e837657ce3512c3fab04d9c5427f0ce068505:engine/test_engine.py:jwt:156
+406e837657ce3512c3fab04d9c5427f0ce068505:engine/test_engine.py:stripe-access-token:167
+93f3cd368de690fc91b881c937e051f451d9f024:engine/test_pentest.py:jwt:168
+93f3cd368de690fc91b881c937e051f451d9f024:engine/test_engine.py:stripe-access-token:348
+93f3cd368de690fc91b881c937e051f451d9f024:engine/test_engine.py:generic-api-key:355
+93f3cd368de690fc91b881c937e051f451d9f024:engine/test_engine.py:jwt:339
+93f3cd368de690fc91b881c937e051f451d9f024:engine/test_engine.py:slack-bot-token:359
+b22a67b955d00ad9645c421ad1ec121556ddc3f6:engine/test_engine.py:slack-bot-token:343
+b22a67b955d00ad9645c421ad1ec121556ddc3f6:engine/test_engine.py:generic-api-key:339
+406e837657ce3512c3fab04d9c5427f0ce068505:engine/test_pentest.py:jwt:168
+406e837657ce3512c3fab04d9c5427f0ce068505:engine/test_pentest.py:stripe-access-token:160
