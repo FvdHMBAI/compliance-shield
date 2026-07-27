@@ -25,10 +25,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 from pathlib import Path
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 sys.path.insert(0, os.path.dirname(__file__))
 from db import (init_db, get_key, create_key, deactivate_key, reactivate_key,
-                claim_event, complete_event, fail_event, log_key_ip)
+                claim_event, complete_event, complete_checkout_event, fail_event,
+                fail_checkout_event,
+                log_key_ip, consume_daily_usage, get_daily_usage,
+                record_abuse_event, count_abuse_events, consume_abuse_event,
+                set_subscription_state, get_subscription_state)
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "engine"))
 from klassifikation import pruefe
@@ -47,6 +52,71 @@ LAENDER_MODULE = {
     "se": se,
 }
 
+
+class RequestSizeLimitMiddleware:
+    """Begrenzt Requests unabhängig von Content-Length und Transfer-Encoding."""
+
+    def __init__(self, app: ASGIApp, max_body_size: int = 65536):
+        self.app = app
+        self.max_body_size = max_body_size
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        if scope.get("method") in {"GET", "HEAD", "OPTIONS"}:
+            await self.app(scope, receive, send)
+            return
+
+        headers = dict(scope.get("headers", []))
+        content_length = headers.get(b"content-length")
+        if content_length:
+            try:
+                if int(content_length) > self.max_body_size:
+                    await self._reject(send)
+                    return
+            except ValueError:
+                response = JSONResponse({"detail": "Invalid Content-Length"}, status_code=400)
+                await response(scope, receive, send)
+                return
+
+        messages: list[Message] = []
+        total = 0
+        more_body = True
+        while more_body:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            if message["type"] != "http.request":
+                continue
+            total += len(message.get("body", b""))
+            if total > self.max_body_size:
+                await self._reject(send)
+                return
+            messages.append(message)
+            more_body = message.get("more_body", False)
+
+        index = 0
+
+        async def replay() -> Message:
+            nonlocal index
+            if index < len(messages):
+                message = messages[index]
+                index += 1
+                return message
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        await self.app(scope, replay, send)
+
+    async def _reject(self, send: Send) -> None:
+        response = JSONResponse({"detail": "Request body too large"}, status_code=413)
+        await response({"type": "http"}, self._empty_receive, send)
+
+    @staticmethod
+    async def _empty_receive() -> Message:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+
 app = FastAPI(
     title="DSGVO Shield",
     description="Dreistufige PII-Klassifikation fuer europaeische Texte",
@@ -54,6 +124,7 @@ app = FastAPI(
     docs_url=None,
     redoc_url=None,
 )
+app.add_middleware(RequestSizeLimitMiddleware, max_body_size=65536)
 
 app.add_middleware(
     CORSMiddleware,
@@ -69,29 +140,10 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
-
-@app.middleware("http")
-async def limit_request_body(request: Request, call_next):
-    content_length = request.headers.get("content-length")
-    if content_length:
-        try:
-            if int(content_length) > 65536:
-                return JSONResponse({"detail": "Request body too large"}, status_code=413)
-        except ValueError:
-            return JSONResponse({"detail": "Invalid Content-Length"}, status_code=400)
-    body = bytearray()
-    async for chunk in request.stream():
-        body.extend(chunk)
-        if len(body) > 65536:
-            return JSONResponse({"detail": "Request body too large"}, status_code=413)
-    request._body = bytes(body)
-    return await call_next(request)
-
 DB_PATH = os.environ.get("SHIELD_DB_PATH", "/data/shield.db")
 SEED_TEST_KEYS = os.environ.get("SHIELD_SEED_TEST_KEYS", "false").lower() == "true"
 if SEED_TEST_KEYS and os.environ.get("SHIELD_ENV", "production") != "test":
     raise RuntimeError("SHIELD_SEED_TEST_KEYS is forbidden outside SHIELD_ENV=test")
-db_conn = init_db(DB_PATH, seed_test_keys=SEED_TEST_KEYS)
 
 stripe.api_key = os.environ.get("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
@@ -115,18 +167,10 @@ TRUSTED_PROXY_IPS = {
 }
 if not SECURITY_HASH_KEY:
     raise RuntimeError("SHIELD_SECURITY_HASH_KEY must be configured before startup")
-nutzung = {}
-
-# --- Anti-Abuse: IP Rate Limiting + Failed Auth Tracking ---
-from collections import defaultdict
-
+db_conn = init_db(DB_PATH, seed_test_keys=SEED_TEST_KEYS)
 MAX_IPS_PER_KEY = 5
 MAX_FAILED_AUTH_PER_IP = 10
 MAX_REQUESTS_PER_IP_PER_MINUTE = 60
-
-_ip_request_log: dict[str, list[float]] = defaultdict(list)
-_ip_failed_auth: dict[str, list[float]] = defaultdict(list)
-
 
 def _append_json_log(path: str, entry: dict, retention_days: int) -> None:
     """Schreibt Metadaten mit täglicher Rotation und begrenzter Aufbewahrung."""
@@ -182,29 +226,28 @@ def _security_log(event: str, detail: dict):
 
 def _check_ip_rate_limit(ip: str):
     ip_ref = _fingerprint(ip)
-    now = time.time()
-    window = [t for t in _ip_request_log[ip_ref] if now - t < 60]
-    _ip_request_log[ip_ref] = window
-    if len(window) >= MAX_REQUESTS_PER_IP_PER_MINUTE:
-        _security_log("ip_rate_limit", {"ip_ref": ip_ref, "count": len(window)})
+    now = int(time.time())
+    count = consume_abuse_event(db_conn, "request", ip_ref, now, 60)
+    if count > MAX_REQUESTS_PER_IP_PER_MINUTE:
+        _security_log("ip_rate_limit", {"ip_ref": ip_ref, "count": count})
         raise HTTPException(429, "Too many requests. Try again in a minute.")
-    _ip_request_log[ip_ref].append(now)
 
 
 def _check_ip_banned(ip: str):
     ip_ref = _fingerprint(ip)
-    now = time.time()
-    window = [t for t in _ip_failed_auth[ip_ref] if now - t < 3600]
-    _ip_failed_auth[ip_ref] = window
-    if len(window) >= MAX_FAILED_AUTH_PER_IP:
-        _security_log("ip_banned", {"ip_ref": ip_ref, "failed_attempts": len(window)})
+    now = int(time.time())
+    count = count_abuse_events(db_conn, "failed_auth", ip_ref, now - 3600)
+    if count >= MAX_FAILED_AUTH_PER_IP:
+        _security_log("ip_banned", {"ip_ref": ip_ref, "failed_attempts": count})
         raise HTTPException(403, "Too many failed authentication attempts. Try again later.")
 
 
 def _record_failed_auth(ip: str):
     ip_ref = _fingerprint(ip)
-    _ip_failed_auth[ip_ref].append(time.time())
-    _security_log("failed_auth", {"ip_ref": ip_ref, "total_1h": len(_ip_failed_auth[ip_ref])})
+    now = int(time.time())
+    record_abuse_event(db_conn, "failed_auth", ip_ref, now)
+    count = count_abuse_events(db_conn, "failed_auth", ip_ref, now - 3600)
+    _security_log("failed_auth", {"ip_ref": ip_ref, "total_1h": count})
 
 
 class KlassifikationsAnfrage(BaseModel):
@@ -222,7 +265,7 @@ class KlassifikationsAntwort(BaseModel):
     ms: float
 
 
-def _pruefe_key(auth: str | None, ip: str = "unknown") -> dict:
+def _pruefe_key(auth: str | None, ip: str = "unknown", consume: bool = True) -> dict:
     _check_ip_banned(ip)
     _check_ip_rate_limit(ip)
     if not auth or not auth.startswith("Bearer "):
@@ -236,12 +279,7 @@ def _pruefe_key(auth: str | None, ip: str = "unknown") -> dict:
     if not kunde:
         _record_failed_auth(ip)
         raise HTTPException(403, "Ungültiger oder deaktivierter API-Key")
-    heute = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    key_ref = _fingerprint(key_str)
-    zaehler_key = f"{key_ref}:{heute}"
-    nutzung[zaehler_key] = nutzung.get(zaehler_key, 0) + 1
-    if nutzung[zaehler_key] > kunde["limit"]:
-        raise HTTPException(429, f"Tageslimit erreicht ({kunde['limit']} Klassifikationen)")
+    key_ref = kunde["key_ref"]
     unique_ips = log_key_ip(db_conn, key_ref, _fingerprint(ip))
     if unique_ips > MAX_IPS_PER_KEY:
         _security_log("key_sharing_blocked", {
@@ -252,6 +290,10 @@ def _pruefe_key(auth: str | None, ip: str = "unknown") -> dict:
         raise HTTPException(403,
             f"API key used from too many locations ({unique_ips} IPs today, max {MAX_IPS_PER_KEY}). "
             "Contact frederik@frederikvonderheyden.de if this is legitimate use.")
+    if consume:
+        calls = consume_daily_usage(db_conn, key_ref)
+        if calls > kunde["limit"]:
+            raise HTTPException(429, f"Tageslimit erreicht ({kunde['limit']} Klassifikationen)")
     return kunde
 
 
@@ -295,7 +337,7 @@ async def klassifiziere(
 
     _audit(
         request_id,
-        _fingerprint(kunde["key"]),
+        kunde["key_ref"],
         ergebnis["stufe"],
         alle_kategorien,
         ms,
@@ -339,11 +381,9 @@ async def health():
 @app.get("/v1/stats")
 async def stats(request: Request, authorization: str | None = Header(default=None)):
     client_ip = _client_ip(request)
-    kunde = _pruefe_key(authorization, ip=client_ip)
-    heute = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    zaehler_key = f"{_fingerprint(kunde['key'])}:{heute}"
+    kunde = _pruefe_key(authorization, ip=client_ip, consume=False)
     return {
-        "heute": nutzung.get(zaehler_key, 0),
+        "heute": get_daily_usage(db_conn, kunde["key_ref"]),
         "limit": kunde["limit"],
         "laender": list(LAENDER_MODULE.keys()),
     }
@@ -609,17 +649,22 @@ async def stripe_webhook(request: Request):
     except (ValueError, stripe.error.SignatureVerificationError):
         _security_log("webhook_invalid_signature", {"signature_present": bool(sig)})
         raise HTTPException(400, "Ungueltige Webhook-Signatur")
+    if hasattr(event, "to_dict"):
+        event = event.to_dict()
 
     event_id = event.get("id", "")
     event_type = event["type"]
 
-    if not claim_event(db_conn, event_id, event_type):
+    claim_token = claim_event(db_conn, event_id, event_type)
+    if not claim_token:
         _security_log("webhook_duplicate", {
             "event_ref": _fingerprint(event_id),
             "type": event_type,
         })
         return {"received": True, "duplicate": True}
 
+    api_key = None
+    checkout_suppressed = False
     try:
         if event_type == "checkout.session.completed":
             session = event["data"]["object"]
@@ -628,17 +673,25 @@ async def stripe_webhook(request: Request):
             subscription_id = session.get("subscription", "")
             if not email or not subscription_id:
                 raise ValueError("Checkout event lacks customer email or subscription")
-            api_key = create_key(db_conn, email, customer_id, subscription_id, limit_tag=1000)
-            _sende_key_email(email, api_key)
-            _security_log("key_created", {
-                "customer_ref": _fingerprint(email),
-                "subscription_ref": _fingerprint(subscription_id),
-            })
+            if get_subscription_state(db_conn, subscription_id) in ("deleted", "past_due", "unpaid"):
+                checkout_suppressed = True
+                _security_log("checkout_suppressed_inactive_subscription", {
+                    "subscription_ref": _fingerprint(subscription_id),
+                })
+            else:
+                set_subscription_state(db_conn, subscription_id, "active")
+                api_key = create_key(db_conn, email, customer_id, subscription_id, limit_tag=1000)
+                _sende_key_email(email, api_key)
+                _security_log("key_created", {
+                    "customer_ref": _fingerprint(email),
+                    "subscription_ref": _fingerprint(subscription_id),
+                })
 
         elif event_type == "customer.subscription.deleted":
             subscription = event["data"]["object"]
             subscription_id = subscription.get("id", "")
             if subscription_id:
+                set_subscription_state(db_conn, subscription_id, "deleted")
                 deactivated = deactivate_key(db_conn, subscription_id)
                 _security_log("subscription_deleted", {
                     "subscription_ref": _fingerprint(subscription_id),
@@ -650,6 +703,7 @@ async def stripe_webhook(request: Request):
             subscription_id = subscription.get("id", "")
             status = subscription.get("status", "")
             if subscription_id:
+                set_subscription_state(db_conn, subscription_id, status)
                 if status in ("past_due", "unpaid"):
                     deactivated = deactivate_key(db_conn, subscription_id)
                     _security_log("subscription_past_due", {
@@ -673,9 +727,15 @@ async def stripe_webhook(request: Request):
                 "attempt": attempt,
             })
 
-        complete_event(db_conn, event_id)
+        if event_type == "checkout.session.completed" and not checkout_suppressed:
+            complete_checkout_event(db_conn, event_id, api_key, claim_token)
+        else:
+            complete_event(db_conn, event_id, claim_token)
     except Exception:
-        fail_event(db_conn, event_id)
+        if event_type == "checkout.session.completed":
+            fail_checkout_event(db_conn, event_id, api_key, claim_token)
+        else:
+            fail_event(db_conn, event_id, claim_token)
         raise
     return {"received": True}
 
