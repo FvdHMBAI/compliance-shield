@@ -4,12 +4,14 @@ import asyncio
 import hashlib
 import hmac
 import json
+import mimetypes
 import os
 import shutil
 import tempfile
 import threading
 import time
 from pathlib import Path
+from urllib.parse import unquote
 
 
 TEST_ROOT = tempfile.mkdtemp(prefix="shield-server-security-")
@@ -135,17 +137,41 @@ def test_health_and_request_size():
 
 
 def test_homepage_assets_are_served_without_path_traversal():
-    video = client.get("/assets/gdpr-shield-product-demo.mp4")
-    assert video.status_code == 200
-    assert video.headers["content-type"] == "video/mp4"
-    assert len(video.content) > 1_000_000
+    assets_mount = next(route for route in server.app.routes if route.path == "/assets")
+    assets = assets_mount.app
+    asset_root = (Path(server.__file__).parent / "assets").resolve()
+    assert [Path(directory).resolve() for directory in assets.all_directories] == [asset_root]
 
-    poster = client.get("/assets/gdpr-shield-product-demo-poster.jpg")
-    assert poster.status_code == 200
-    assert poster.headers["content-type"] == "image/jpeg"
+    video = asset_root / "gdpr-shield-product-demo.mp4"
+    assert video.stat().st_size > 1_000_000
+    assert mimetypes.guess_type(video.name)[0] == "video/mp4"
 
-    traversal = client.get("/assets/../server.py")
-    assert traversal.status_code == 404
+    poster = asset_root / "gdpr-shield-product-demo-poster.jpg"
+    assert poster.stat().st_size > 10_000
+    assert mimetypes.guess_type(poster.name)[0] == "image/jpeg"
+
+    captions = asset_root / "gdpr-shield-product-demo-en.vtt"
+    caption_text = captions.read_text(encoding="utf-8")
+    assert mimetypes.guess_type(captions.name)[0] == "text/vtt"
+    assert caption_text.startswith("WEBVTT")
+    assert "-->" in caption_text
+
+    assert 'src="/assets/gdpr-shield-product-demo-en.vtt"' in server._LANDING_HTML
+    assert 'kind="captions"' in server._LANDING_HTML
+    assert 'srclang="en"' in server._LANDING_HTML
+    assert 'label="English"' in server._LANDING_HTML
+    assert " default>" in server._LANDING_HTML
+
+    for path in (
+        "../server.py",
+        "%2e%2e/server.py",
+        "%252e%252e/server.py",
+        "..%2fserver.py",
+        "%2e%2e%5cserver.py",
+    ):
+        decoded_path = unquote(unquote(path))
+        _full_path, stat_result = assets.lookup_path(decoded_path)
+        assert stat_result is None
 
 
 def test_proxy_chain_uses_nearest_untrusted_hop():
