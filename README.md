@@ -229,6 +229,10 @@ For teams that need managed compliance:
 
 See [SECURITY.md](SECURITY.md). Do not submit real personal data, API keys, or customer text in public issues.
 
+## Part of AgentStack
+
+Compliance Shield is free for open-source use. For teams that need the full governance stack (GuardRail Pro + Compliance Shield + priority support), see [AgentStack Pro](https://github.com/FvdHMBAI/agent-stack/blob/main/BUNDLE.md) (EUR 79/dev/month).
+
 ## License
 
 Compliance Shield uses a dual-license model:
