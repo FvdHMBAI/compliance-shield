@@ -19,7 +19,7 @@ days.
 
 ## Security boundaries
 
-DSGVO Shield is a classifier, not a complete data-loss-prevention system. It
+Compliance Shield is a classifier, not a complete data-loss-prevention system. It
 does not replace access control, encryption, retention policies, human review,
 or a data-protection impact assessment. A `CLEAR` result only states that no
 configured detector matched.
