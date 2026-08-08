@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DSGVO Shield API — PII classification as a service."""
+"""Compliance Shield API — PII classification as a service."""
 import hashlib
 import hmac
 import json
@@ -194,7 +194,7 @@ class RequestSizeLimitMiddleware:
 
 
 app = FastAPI(
-    title="DSGVO Shield",
+    title="Compliance Shield",
     description="Three-tier PII classification for European text",
     version="0.4.0",
     docs_url=None,
@@ -623,7 +623,7 @@ def _sende_key_email(email: str, api_key: str):
 
 <!-- Header -->
 <tr><td style="background:#0C1222;padding:32px 40px;">
-  <span style="color:#16A34A;font-size:24px;font-weight:700;letter-spacing:1px;">DSGVO SHIELD</span>
+  <span style="color:#16A34A;font-size:24px;font-weight:700;letter-spacing:1px;">COMPLIANCE SHIELD</span>
   <p style="color:#94A3B8;font-size:13px;margin:6px 0 0;letter-spacing:2px;">PII CLASSIFICATION API</p>
 </td></tr>
 
@@ -755,7 +755,7 @@ def _sende_key_email(email: str, api_key: str):
     <a href="mailto:frederik@frederikvonderheyden.de" style="color:#16A34A;text-decoration:none;">frederik@frederikvonderheyden.de</a>
   </p>
   <p style="color:#d4d4d8;font-size:12px;margin:12px 0 0;">
-    DSGVO Shield by Frederik von der Heyden. German API hosting. Input text is not retained.
+    Compliance Shield by Frederik von der Heyden. German API hosting. Input text is not retained.
   </p>
 </td></tr>
 
@@ -765,7 +765,7 @@ def _sende_key_email(email: str, api_key: str):
 </body>
 </html>"""
 
-    plain = f"""Your DSGVO Shield API key is ready.
+    plain = f"""Your Compliance Shield API key is ready.
 
 API KEY: {api_key}
 
@@ -790,7 +790,7 @@ Questions: frederik@frederikvonderheyden.de
 
     from email.mime.multipart import MIMEMultipart
     msg = MIMEMultipart("alternative")
-    msg["Subject"] = "Your DSGVO Shield API Key"
+    msg["Subject"] = "Your Compliance Shield API Key"
     msg["From"] = SMTP_FROM
     msg["To"] = email
     msg.attach(MIMEText(plain, "plain", "utf-8"))
@@ -916,7 +916,7 @@ _SUCCESS_HTML = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>DSGVO Shield — Payment successful</title>
+<title>Compliance Shield — Payment successful</title>
 <style>
 body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
 .card { background: #1e293b; border-radius: 16px; padding: 3rem; max-width: 480px; text-align: center; }
