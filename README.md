@@ -25,6 +25,12 @@
 
 ---
 
+<p align="center">
+  <img src="demo/demo.gif" alt="Compliance Shield Demo" width="700">
+</p>
+
+---
+
 ## The Problem
 
 Your AI agent processes text that contains personal data. IBANs, tax IDs, social security numbers, phone numbers. Under GDPR, you need to detect it *before* it leaks into logs, LLM prompts, or third-party APIs.
