@@ -6,8 +6,17 @@ import threading
 from datetime import datetime, timedelta, timezone
 
 DB_PATH = "/data/shield.db"
+# Daily call counters are billing evidence, so they follow the audit trail
+# instead of the seven-day window used for the pseudonymized abuse tables.
+USAGE_RETENTION_DAYS = 90
 _WEBHOOK_LOCK = threading.RLock()
 _DB_LOCK = threading.RLock()
+
+
+def _usage_cutoff() -> str:
+    return (
+        datetime.now(timezone.utc) - timedelta(days=USAGE_RETENTION_DAYS)
+    ).strftime("%Y-%m-%d")
 
 
 def _hash_api_key(key: str) -> str:
@@ -136,6 +145,7 @@ def init_db(path: str = DB_PATH, seed_test_keys: bool = False) -> sqlite3.Connec
         "DELETE FROM abuse_events WHERE created_at < ?",
         (int(datetime.now(timezone.utc).timestamp()) - 7 * 86400,),
     )
+    conn.execute("DELETE FROM usage_daily WHERE tag < ?", (_usage_cutoff(),))
     conn.commit()
     return conn
 
@@ -333,6 +343,7 @@ def consume_daily_usage(conn: sqlite3.Connection, key_fingerprint: str) -> int:
             "RETURNING calls",
             (key_fingerprint, tag),
         ).fetchone()
+        conn.execute("DELETE FROM usage_daily WHERE tag < ?", (_usage_cutoff(),))
         return int(row["calls"])
 
 

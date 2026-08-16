@@ -20,7 +20,7 @@
   <a href="#10-country-plugins">Countries</a> ·
   <a href="#how-it-compares">Comparison</a> ·
   <a href="#api">API</a> ·
-  <a href="#compliance-shield-pro">Pro</a>
+  <a href="#managed-api">Managed API</a>
 </p>
 
 ---
@@ -211,19 +211,38 @@ python3 api/test_startup_security.py       # Boot-time checks
 
 **Red team benchmark:** Precision 0.903, Recall 0.966, F1 0.933 on 60 synthetic hard cases. These are reproducible engineering figures, not an external certification.
 
-## Compliance Shield Pro
+## Managed API
 
-For teams that need managed compliance:
+Self-hosting is free under AGPL-3.0. If you would rather not operate it, the same
+engine runs as a hosted API at
+[shield.promptandbuild.de](https://shield.promptandbuild.de) for **EUR 29/month**:
 
-| Capability | Why it matters |
+| Included | Detail |
 |---|---|
-| **Managed hosting (EU)** | German data center, AVV/DPA included |
-| **SLA** | 99.9% uptime, priority support |
-| **Custom country plugins** | Your country, your identifiers |
-| **Compliance reporting** | PDF audit reports for regulators |
-| **GuardRail integration** | One-click PII scanning for AI agents |
+| Hosted engine | Same code as this repository, hosted in Germany |
+| All 10 country modules | No per-country surcharge |
+| API key by email | Delivered automatically after checkout via Stripe |
+| No input-text retention | Audit records hold metadata only, never your text |
+| AVV/DPA | Available for business use, on request |
+| Support | Email, best effort |
 
-**EUR 49/month** | [compliance-shield.promptandbuild.de](https://compliance-shield.promptandbuild.de)
+Limits per key, enforced by the API:
+
+| Limit | Value |
+|---|---|
+| Classifications | 1,000 per day |
+| Client IPs per key | 5 per calendar day |
+| Requests per IP | 60 per minute |
+| Request body | 64 KB |
+| Text length | 50,000 characters |
+
+The IP limit exists to make key sharing visible, and it is the one to watch if you
+run Shield from an autoscaler or a CI runner pool. Talk to us before you do; higher
+limits are arranged per customer, not self-service.
+
+**Not included at this price:** no uptime SLA, no guaranteed response time, no PDF
+compliance reports, no custom country plugins. Ask if you need any of it, but do
+not assume it is in the box.
 
 ## Security
 

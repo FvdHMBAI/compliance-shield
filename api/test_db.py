@@ -1,9 +1,11 @@
 import os
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(__file__))
-from db import init_db, get_key, create_key, deactivate_key
+from db import (init_db, get_key, create_key, deactivate_key,
+                consume_daily_usage, USAGE_RETENTION_DAYS)
 
 
 def test_init_seeds():
@@ -63,9 +65,50 @@ def test_unknown_key():
         os.unlink(path)
 
 
+def test_usage_counters_expire():
+    """usage_daily must not grow without bound; it is the billing counter."""
+    def day(offset: int) -> str:
+        return (datetime.now(timezone.utc) - timedelta(days=offset)).strftime("%Y-%m-%d")
+
+    stale = day(USAGE_RETENTION_DAYS + 1)
+    kept = day(USAGE_RETENTION_DAYS - 1)
+    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
+        path = f.name
+    try:
+        conn = init_db(path)
+        conn.executemany(
+            "INSERT INTO usage_daily (key_fingerprint, tag, calls) VALUES (?, ?, 1)",
+            [("fingerprint", stale), ("fingerprint", kept)],
+        )
+        conn.commit()
+
+        consume_daily_usage(conn, "fingerprint")
+        remaining = {row["tag"] for row in conn.execute("SELECT tag FROM usage_daily")}
+        assert stale not in remaining
+        assert kept in remaining
+        conn.close()
+
+        # The startup sweep covers installations that never see another call.
+        conn = init_db(path)
+        conn.execute(
+            "INSERT INTO usage_daily (key_fingerprint, tag, calls) VALUES (?, ?, 1)",
+            ("fingerprint", stale),
+        )
+        conn.commit()
+        conn.close()
+        conn = init_db(path)
+        assert conn.execute(
+            "SELECT 1 FROM usage_daily WHERE tag = ?", (stale,)
+        ).fetchone() is None
+        conn.close()
+    finally:
+        os.unlink(path)
+
+
 if __name__ == "__main__":
     test_init_seeds()
     test_create_and_get()
     test_deactivate()
     test_unknown_key()
+    test_usage_counters_expire()
     print("All database tests passed.")
