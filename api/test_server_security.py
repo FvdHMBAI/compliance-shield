@@ -104,7 +104,7 @@ def test_health_and_request_size():
     assert response.json()["status"] == "ok"
     assert response.json()["countries"] == list(server.LAENDER_MODULE.keys())
     oversized = client.post(
-        "/v1/request-key",
+        "/v2/classify",
         content=b"x" * 65537,
         headers={"Content-Type": "application/json", "X-Forwarded-For": "198.51.100.1"},
     )
@@ -125,7 +125,7 @@ def test_health_and_request_size():
             base_url="https://shield.test",
         ) as async_client:
             return await async_client.post(
-                "/v1/request-key",
+                "/v2/classify",
                 content=chunks(),
                 headers={
                     "Content-Type": "application/json",
@@ -293,25 +293,29 @@ def test_v1_legacy_category_map_covers_every_renamed_country_format():
         )
 
 
-def test_checkout_surfaces_only_english_customer_copy():
-    original_key = server.stripe.api_key
-    original_price = server.STRIPE_PRICE_ID
-    try:
-        server.stripe.api_key = None
-        server.STRIPE_PRICE_ID = ""
-        response = client.post(
-            "/v1/checkout",
-            headers={"X-Forwarded-For": "198.51.100.42, testclient"},
-        )
-        assert response.status_code == 503
-        assert response.json()["detail"] == "Stripe is not configured"
-        assert '<html lang="en">' in server._SUCCESS_HTML
-        assert "Payment successful" in server._SUCCESS_HTML
-        assert "Zahlung" not in server._SUCCESS_HTML
-        assert "Zurueck" not in server._SUCCESS_HTML
-    finally:
-        server.stripe.api_key = original_key
-        server.STRIPE_PRICE_ID = original_price
+def test_success_page_surfaces_only_english_customer_copy():
+    assert '<html lang="en">' in server._SUCCESS_HTML
+    assert "Payment successful" in server._SUCCESS_HTML
+    assert "Zahlung" not in server._SUCCESS_HTML
+    assert "Zurueck" not in server._SUCCESS_HTML
+
+
+def test_orphaned_public_endpoints_are_gone():
+    """Both routes were unauthenticated and unused by the landing page.
+
+    /v1/request-key wrote name, email and free text in clear text; /v1/checkout
+    let anyone create Stripe sessions. The landing page checks out through a
+    Stripe payment link, so neither route has a caller.
+    """
+    for path in ("/v1/request-key", "/v1/checkout"):
+        assert not any(getattr(route, "path", "") == path for route in server.app.routes)
+        response = client.post(path, json={}, headers={"X-Forwarded-For": "198.51.100.43"})
+        assert response.status_code == 404, (path, response.status_code)
+    landing = client.get("/")
+    assert landing.status_code == 200
+    assert "/v1/checkout" not in landing.text
+    assert "/v1/request-key" not in landing.text
+    assert "buy.stripe.com" in landing.text
 
 
 def test_key_sharing_limit():
@@ -355,7 +359,7 @@ def test_signed_webhook_is_single_delivery_under_concurrency():
     sent_keys = []
     sent_lock = threading.Lock()
 
-    def fake_send(email: str, key: str):
+    def fake_send(email: str, key: str, daily_limit: int = server.DEFAULT_DAILY_LIMIT):
         with sent_lock:
             sent_keys.append((email, key))
 
@@ -439,7 +443,7 @@ def test_failed_webhook_remains_retryable():
 
 def test_failed_delivery_leaves_no_plaintext_key():
     original_send = server._sende_key_email
-    server._sende_key_email = lambda _email, _key: (_ for _ in ()).throw(
+    server._sende_key_email = lambda _email, _key, _limit=0: (_ for _ in ()).throw(
         RuntimeError("synthetic delivery failure")
     )
     try:
@@ -474,7 +478,7 @@ def test_failed_delivery_leaves_no_plaintext_key():
 def test_deleted_subscription_event_wins_out_of_order():
     delivered = []
     original_send = server._sende_key_email
-    server._sende_key_email = lambda email, key: delivered.append((email, key))
+    server._sende_key_email = lambda email, key, limit=0: delivered.append((email, key))
     try:
         for event in (
             {
@@ -528,6 +532,150 @@ def test_logs_contain_no_raw_key_or_input_text():
     assert marker not in combined
 
 
+def test_classification_is_refused_while_the_audit_trail_cannot_be_written():
+    key = create_active_key("sub_audit_fail_closed")
+    blocker = Path(TEST_ROOT) / "logs" / "blocked-audit"
+    blocker.write_text("a file where a directory would have to be", encoding="utf-8")
+    original_audit = server.AUDIT_LOG
+    server.AUDIT_LOG = str(blocker / "audit.log")
+    try:
+        before = client.get(
+            "/v2/stats", headers=ip_headers("198.51.100.90", key)
+        ).json()["today"]
+        refused = client.post(
+            "/v2/classify",
+            json={"text": "IBAN DE89370400440532013000", "countries": ["de"]},
+            headers=ip_headers("198.51.100.90", key),
+        )
+        assert refused.status_code == 503, refused.text
+        assert "Audit trail" in refused.json()["detail"]
+
+        # A refused classification must not consume part of the daily quota.
+        after = client.get(
+            "/v2/stats", headers=ip_headers("198.51.100.90", key)
+        ).json()["today"]
+        assert after == before, (before, after)
+
+        # The directory itself stays writable, so only the recorded failure can
+        # tell an operator that classifications are no longer being recorded.
+        degraded = client.get("/v2/health")
+        assert degraded.status_code == 503
+        assert degraded.json()["status"] == "degraded"
+        assert server.AUDIT_LOG in degraded.json()["log_write_failures"]
+
+        blocker.unlink()
+        recovered = client.post(
+            "/v2/classify",
+            json={"text": "IBAN DE89370400440532013000", "countries": ["de"]},
+            headers=ip_headers("198.51.100.90", key),
+        )
+        assert recovered.status_code == 200, recovered.text
+        assert server.AUDIT_LOG not in server.LOG_WRITE_FAILURES
+        assert client.get("/v2/health").status_code == 200
+    finally:
+        server.AUDIT_LOG = original_audit
+        server.LOG_WRITE_FAILURES.clear()
+
+
+def test_security_log_failure_does_not_soften_a_rejection():
+    blocker = Path(TEST_ROOT) / "logs" / "blocked-security"
+    blocker.write_text("a file where a directory would have to be", encoding="utf-8")
+    original_security = server.SECURITY_LOG
+    server.SECURITY_LOG = str(blocker / "security.log")
+    try:
+        unauthenticated = client.post(
+            "/v2/classify",
+            json={"text": "irrelevant", "countries": ["de"]},
+            headers=ip_headers("198.51.100.91"),
+        )
+        assert unauthenticated.status_code == 401, unauthenticated.text
+        rejected = client.post(
+            "/v2/classify",
+            json={"text": "irrelevant", "countries": ["de"]},
+            headers=ip_headers("198.51.100.91", "dsgvo_sk_live_not_a_real_key"),
+        )
+        assert rejected.status_code == 403, rejected.text
+        assert server.SECURITY_LOG in server.LOG_WRITE_FAILURES
+    finally:
+        server.SECURITY_LOG = original_security
+        blocker.unlink()
+        server.LOG_WRITE_FAILURES.clear()
+
+
+def test_tier_limits_are_read_from_configuration():
+    assert server._parse_tier_limits("") == {}
+    assert server._parse_tier_limits(" price_starter:1000 , price_business:10000 ") == {
+        "price_starter": 1000,
+        "price_business": 10000,
+    }
+    for malformed in ("price_starter", "price_starter:", ":1000", "price_starter:many"):
+        try:
+            server._parse_tier_limits(malformed)
+        except RuntimeError:
+            continue
+        raise AssertionError(f"malformed tier entry accepted: {malformed!r}")
+
+    business = {"id": "cs_tier", "line_items": {"data": [{"price": {"id": "price_business"}}]}}
+    unknown = {"id": "cs_tier", "line_items": {"data": [{"price": {"id": "price_unlisted"}}]}}
+    def limit_for(session: dict) -> int:
+        return asyncio.run(server._daily_limit_for_session(session))
+
+    original_limits = server.TIER_LIMITS
+    try:
+        # Without configured tiers no Stripe lookup happens at all.
+        server.TIER_LIMITS = {}
+        assert limit_for(business) == server.DEFAULT_DAILY_LIMIT
+        server.TIER_LIMITS = {"price_business": 10000}
+        assert limit_for(business) == 10000
+        assert limit_for(unknown) == server.DEFAULT_DAILY_LIMIT
+        # A session without line items must not reach Stripe in the loop.
+        assert limit_for({"id": "cs_no_items", "line_items": {"data": []}}) == (
+            server.DEFAULT_DAILY_LIMIT
+        )
+    finally:
+        server.TIER_LIMITS = original_limits
+
+
+def test_checkout_grants_the_limit_configured_for_its_price():
+    delivered = []
+    original_limits = server.TIER_LIMITS
+    original_send = server._sende_key_email
+    server.TIER_LIMITS = {"price_business": 10000}
+    server._sende_key_email = lambda email, key, limit=0: delivered.append(limit)
+    try:
+        event = {
+            "id": "evt_business_tier",
+            "object": "event",
+            "type": "checkout.session.completed",
+            "data": {"object": {
+                "id": "cs_business_tier",
+                "customer_email": "synthetic@example.invalid",
+                "customer": "cus_business_tier",
+                "subscription": "sub_business_tier",
+                "line_items": {"data": [{"price": {"id": "price_business"}}]},
+            }},
+        }
+        payload = json.dumps(event, separators=(",", ":")).encode()
+        response = client.post(
+            "/v1/stripe-webhook",
+            content=payload,
+            headers={
+                "Stripe-Signature": stripe_signature(payload),
+                "Content-Type": "application/json",
+            },
+        )
+        assert response.status_code == 200, response.text
+        assert delivered == [10000]
+        row = server.db_conn.execute(
+            "SELECT limit_tag FROM api_keys WHERE stripe_subscription_id = ?",
+            ("sub_business_tier",),
+        ).fetchone()
+        assert row["limit_tag"] == 10000
+    finally:
+        server.TIER_LIMITS = original_limits
+        server._sende_key_email = original_send
+
+
 if __name__ == "__main__":
     try:
         test_health_and_request_size()
@@ -537,7 +685,8 @@ if __name__ == "__main__":
         test_quota_persists_and_stats_does_not_consume_calls()
         test_v1_contract_remains_compatible_during_v2_migration()
         test_v1_legacy_category_map_covers_every_renamed_country_format()
-        test_checkout_surfaces_only_english_customer_copy()
+        test_success_page_surfaces_only_english_customer_copy()
+        test_orphaned_public_endpoints_are_gone()
         test_key_sharing_limit()
         test_cors_does_not_reflect_untrusted_origins()
         test_signed_webhook_is_single_delivery_under_concurrency()
@@ -545,6 +694,10 @@ if __name__ == "__main__":
         test_failed_delivery_leaves_no_plaintext_key()
         test_deleted_subscription_event_wins_out_of_order()
         test_logs_contain_no_raw_key_or_input_text()
+        test_classification_is_refused_while_the_audit_trail_cannot_be_written()
+        test_security_log_failure_does_not_soften_a_rejection()
+        test_tier_limits_are_read_from_configuration()
+        test_checkout_grants_the_limit_configured_for_its_price()
         print("All server security tests passed.")
     finally:
         server.db_conn.close()

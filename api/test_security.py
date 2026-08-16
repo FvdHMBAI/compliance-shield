@@ -122,14 +122,14 @@ def test_usage_and_abuse_limits_are_persistent():
     path = _temp_db()
     try:
         conn = init_db(path)
-        assert consume_daily_usage(conn, "key-ref") == 1
-        assert consume_daily_usage(conn, "key-ref") == 2
+        assert consume_daily_usage(conn, "key-ref")[0] == 1
+        assert consume_daily_usage(conn, "key-ref")[0] == 2
         now = int(time.time())
         record_abuse_event(conn, "request", "ip-ref", now)
         conn.close()
 
         reopened = init_db(path)
-        assert consume_daily_usage(reopened, "key-ref") == 3
+        assert consume_daily_usage(reopened, "key-ref")[0] == 3
         assert count_abuse_events(reopened, "request", "ip-ref", now - 1) == 1
         reopened.close()
     finally:

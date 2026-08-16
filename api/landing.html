@@ -908,6 +908,7 @@ curl -X POST https://shield.promptandbuild.de/v2/classify \
       </div>
       <ul class="pricing-features">
         <li>1,000 classifications / day</li>
+        <li>Up to 5 client IPs per key per day, 60 requests / IP / minute</li>
         <li>All 10 countries</li>
         <li>Deterministic engine without LLM calls</li>
         <li>No input-text retention</li>
@@ -947,6 +948,8 @@ curl -X POST https://shield.promptandbuild.de/v2/classify \
       <div class="faq-item"><h3>Does CLEAR prove that a text contains no personal data?</h3><p>No. CLEAR means no configured identifier or review pattern was detected. Apply a policy that matches the risk of your workflow and retain human review where the consequences are high.</p></div>
       <div class="faq-item"><h3>Do you store the text we submit?</h3><p>The managed API processes input text in memory and does not write it to application logs or the database. Pseudonymized metadata is retained only where needed for security and billing.</p></div>
       <div class="faq-item"><h3>Does Shield redact or anonymize findings?</h3><p>Not currently. The API classifies the text and returns categories so your workflow can block, route, tag, or transform it. Automated masking is a planned extension.</p></div>
+      <div class="faq-item"><h3>What are the exact limits on a Starter key?</h3><p>1,000 classifications per day, a maximum of 5 client IP addresses per key per calendar day, 60 requests per IP per minute, 64 KB per request body, and 50,000 characters per text. The IP limit exists to make key sharing visible, so tell us before you run Shield from an autoscaler or a CI runner pool. Higher limits are arranged per customer rather than self-service.</p></div>
+      <div class="faq-item"><h3>Is there an uptime SLA?</h3><p>No. Shield Starter includes email support on a best-effort basis and no contractual availability guarantee. The health endpoint is public, so you can monitor the service yourself.</p></div>
       <div class="faq-item"><h3>Can existing v1 integrations continue to work?</h3><p>Yes. API v2 is the recommended English contract. API v1 remains available for backward compatibility while existing clients migrate.</p></div>
     </div>
   </div>

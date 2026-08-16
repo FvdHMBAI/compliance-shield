@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Compliance Shield API — PII classification as a service."""
+import asyncio
 import hashlib
 import hmac
 import json
 import os
 import smtplib
 import sys
+import threading
 import time
 import uuid
 from types import SimpleNamespace
@@ -25,7 +27,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from db import (init_db, get_key, create_key, deactivate_key, reactivate_key,
                 claim_event, complete_event, complete_checkout_event, fail_event,
                 fail_checkout_event,
-                log_key_ip, consume_daily_usage, get_daily_usage,
+                log_key_ip, consume_daily_usage, release_daily_usage, get_daily_usage,
                 record_abuse_event, count_abuse_events, consume_abuse_event,
                 set_subscription_state, get_subscription_state)
 
@@ -196,7 +198,7 @@ class RequestSizeLimitMiddleware:
 app = FastAPI(
     title="Compliance Shield",
     description="Three-tier PII classification for European text",
-    version="0.4.0",
+    version="0.5.0",
     docs_url=None,
     redoc_url=None,
 )
@@ -226,9 +228,25 @@ SEED_TEST_KEYS = os.environ.get("SHIELD_SEED_TEST_KEYS", "false").lower() == "tr
 if SEED_TEST_KEYS and os.environ.get("SHIELD_ENV", "production") != "test":
     raise RuntimeError("SHIELD_SEED_TEST_KEYS is forbidden outside SHIELD_ENV=test")
 
+
+def _parse_tier_limits(raw: str) -> dict[str, int]:
+    """Read the price-to-limit map, e.g. "price_starter:1000,price_business:10000"."""
+    limits: dict[str, int] = {}
+    for part in raw.split(","):
+        entry = part.strip()
+        if not entry:
+            continue
+        price_id, separator, value = entry.partition(":")
+        if not separator or not price_id.strip() or not value.strip().isdigit():
+            raise RuntimeError(f"SHIELD_TIER_LIMITS entry is malformed: {entry!r}")
+        limits[price_id.strip()] = int(value.strip())
+    return limits
+
+
 stripe.api_key = os.environ.get("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
-STRIPE_PRICE_ID = os.environ.get("STRIPE_PRICE_ID", "")
+DEFAULT_DAILY_LIMIT = int(os.environ.get("SHIELD_DEFAULT_DAILY_LIMIT", "1000"))
+TIER_LIMITS = _parse_tier_limits(os.environ.get("SHIELD_TIER_LIMITS", ""))
 SMTP_HOST = os.environ.get("SMTP_HOST", "")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
 SMTP_USER = os.environ.get("SMTP_USER", "")
@@ -253,8 +271,39 @@ MAX_IPS_PER_KEY = 5
 MAX_FAILED_AUTH_PER_IP = 10
 MAX_REQUESTS_PER_IP_PER_MINUTE = 60
 
+LOG_WRITE_FAILURES: dict[str, str] = {}
+# Log writes happen on worker threads, and the health check reads the result
+# while they run, so every access to the map is guarded.
+_LOG_FAILURE_LOCK = threading.Lock()
+
+
+def _note_log_failure(subject: str, error: OSError) -> None:
+    with _LOG_FAILURE_LOCK:
+        LOG_WRITE_FAILURES[subject] = type(error).__name__
+    print(
+        f"log_write_failed subject={subject} error={type(error).__name__}",
+        file=sys.stderr,
+        flush=True,
+    )
+
+
+def _clear_log_failure(subject: str) -> None:
+    with _LOG_FAILURE_LOCK:
+        LOG_WRITE_FAILURES.pop(subject, None)
+
+
+def _log_failure_subjects() -> list[str]:
+    with _LOG_FAILURE_LOCK:
+        return sorted(LOG_WRITE_FAILURES)
+
+
 def _append_json_log(path: str, entry: dict, retention_days: int) -> None:
-    """Write metadata with daily rotation and bounded retention."""
+    """Write metadata with daily rotation and bounded retention.
+
+    Raises OSError when the entry could not be persisted. Callers that guard a
+    compliance-relevant trail must let it propagate instead of continuing
+    without a record.
+    """
     entry = {"schema_version": 2, **entry}
     log_path = Path(path)
     now = datetime.now(timezone.utc)
@@ -268,14 +317,23 @@ def _append_json_log(path: str, entry: dict, retention_days: int) -> None:
         with log_path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
         os.chmod(log_path, 0o600)
+    except OSError as error:
+        _note_log_failure(path, error)
+        raise
+    _clear_log_failure(path)
+
+    try:
         cutoff = now.timestamp() - retention_days * 86400
         for candidate in log_path.parent.glob(f"{log_path.name}.*"):
             if candidate.is_file() and candidate.stat().st_mtime < cutoff:
                 candidate.unlink()
-    except OSError:
-        # Classification must not fail because of a temporary logging error;
-        # monitoring must detect missing log files separately.
+    except OSError as error:
+        # The entry itself is already persisted; only the retention sweep
+        # failed. That is a health-check concern, not a reason to reject the
+        # request the caller is currently serving.
+        _note_log_failure(f"{path}#retention", error)
         return
+    _clear_log_failure(f"{path}#retention")
 
 
 def _fingerprint(value: str) -> str:
@@ -303,7 +361,14 @@ def _client_ip(request: Request) -> str:
 
 def _security_log(event: str, detail: dict):
     entry = {"ts": datetime.now(timezone.utc).isoformat(), "event": event, **detail}
-    _append_json_log(SECURITY_LOG, entry, retention_days=30)
+    try:
+        _append_json_log(SECURITY_LOG, entry, retention_days=30)
+    except OSError:
+        # Security events are best effort: raising here would replace the
+        # rejection the caller is about to send with a 503 and would let an
+        # attacker convert a full disk into a bypass. The failure is visible
+        # through /v2/health.
+        pass
 
 
 def _check_ip_rate_limit(ip: str):
@@ -388,7 +453,7 @@ def _pruefe_key(auth: str | None, ip: str = "unknown", consume: bool = True) -> 
             f"API key used from too many locations ({unique_ips} IPs today, max {MAX_IPS_PER_KEY}). "
             "Contact frederik@frederikvonderheyden.de if this is legitimate use.")
     if consume:
-        calls = consume_daily_usage(db_conn, key_ref)
+        calls, kunde["usage_tag"] = consume_daily_usage(db_conn, key_ref)
         if calls > kunde["limit"]:
             raise HTTPException(429, f"Daily limit reached ({kunde['limit']} classifications)")
     return kunde
@@ -405,7 +470,13 @@ def _audit(request_id: str, customer: str, level: str, categories: list, ms: flo
         "text_bytes": text_length,
         "ms": round(ms, 1),
     }
-    _append_json_log(AUDIT_LOG, entry, retention_days=90)
+    try:
+        _append_json_log(AUDIT_LOG, entry, retention_days=90)
+    except OSError:
+        # Fail closed: a classification that leaves no audit record is worth
+        # less to the customer than an honest error, because the record is
+        # what makes the result usable as evidence.
+        raise HTTPException(503, "Audit trail unavailable. Classification refused.") from None
 
 
 def _classify_text(text: str, countries: list[str], customer: dict) -> ClassificationResponse:
@@ -429,15 +500,21 @@ def _classify_text(text: str, countries: list[str], customer: dict) -> Classific
 
     categories = ergebnis["detected"] + ergebnis["review"]
 
-    _audit(
-        request_id,
-        customer["key_ref"],
-        ergebnis["level"],
-        categories,
-        ms,
-        len(text.encode("utf-8")),
-        countries,
-    )
+    try:
+        _audit(
+            request_id,
+            customer["key_ref"],
+            ergebnis["level"],
+            categories,
+            ms,
+            len(text.encode("utf-8")),
+            countries,
+        )
+    except HTTPException:
+        # The call was counted before it could be answered. A refused
+        # classification must not cost the customer part of the daily quota.
+        release_daily_usage(db_conn, customer["key_ref"], customer["usage_tag"])
+        raise
 
     return ClassificationResponse(
         level=ergebnis["level"],
@@ -504,6 +581,10 @@ async def classify_legacy(
 
 
 def _health_result() -> tuple[bool, dict]:
+    # A writable directory is not the same as a writable log: a full disk
+    # passes os.access and still loses every entry. The recorded failures are
+    # what an operator needs to see.
+    log_failures = _log_failure_subjects()
     try:
         test = pruefe("Herr Mustermann, IBAN DE89370400440532013000", [de])
         db_conn.execute("SELECT 1").fetchone()
@@ -513,15 +594,18 @@ def _health_result() -> tuple[bool, dict]:
             and bool(SECURITY_HASH_KEY)
             and log_dir.exists()
             and os.access(log_dir, os.W_OK)
+            and not log_failures
         )
     except Exception:
         ok = False
     payload = {
         "status": "ok" if ok else "degraded",
-        "version": "0.4.0",
+        "version": "0.5.0",
         "engine": "modular",
         "countries": list(LAENDER_MODULE.keys()),
     }
+    if log_failures:
+        payload["log_write_failures"] = log_failures
     return ok, payload
 
 
@@ -573,46 +657,7 @@ async def datenschutz():
     return _DATENSCHUTZ_HTML
 
 
-class KeyAnfrage(BaseModel):
-    name: str = Field(..., max_length=200)
-    email: str = Field(..., max_length=200)
-    usecase: str = Field(default="", max_length=100)
-    details: str = Field(default="", max_length=1000)
-
-
-@app.post("/v1/request-key")
-async def request_key(anfrage: KeyAnfrage, request: Request):
-    _check_ip_rate_limit(_client_ip(request))
-    eintrag = {
-        "ts": datetime.now(timezone.utc).isoformat(),
-        "name": anfrage.name,
-        "email": anfrage.email,
-        "usecase": anfrage.usecase,
-        "details": anfrage.details,
-    }
-    _append_json_log(
-        "/var/log/dsgvo-shield-key-requests.log",
-        eintrag,
-        retention_days=180,
-    )
-    return {"status": "received"}
-
-
-@app.post("/v1/checkout")
-async def checkout(request: Request):
-    _check_ip_rate_limit(_client_ip(request))
-    if not stripe.api_key or not STRIPE_PRICE_ID:
-        raise HTTPException(503, "Stripe is not configured")
-    session = stripe.checkout.Session.create(
-        mode="subscription",
-        line_items=[{"price": STRIPE_PRICE_ID, "quantity": 1}],
-        success_url="https://shield.promptandbuild.de/v1/success",
-        cancel_url="https://shield.promptandbuild.de",
-    )
-    return {"url": session.url}
-
-
-def _sende_key_email(email: str, api_key: str):
+def _sende_key_email(email: str, api_key: str, daily_limit: int = DEFAULT_DAILY_LIMIT):
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -723,18 +768,24 @@ def _sende_key_email(email: str, api_key: str):
     <h2 style="color:#18181b;font-size:16px;font-weight:700;margin:0 0 8px;">Your plan</h2>
     <table width="100%" cellpadding="0" cellspacing="0">
       <tr>
-        <td style="color:#52525b;font-size:14px;padding:4px 0;">Starter</td>
-        <td style="color:#18181b;font-size:14px;font-weight:600;padding:4px 0;text-align:right;">29 EUR / month</td>
+        <td style="color:#52525b;font-size:14px;padding:4px 0;">Plan</td>
+        <td style="color:#18181b;font-size:14px;font-weight:600;padding:4px 0;text-align:right;">Compliance Shield</td>
       </tr>
       <tr>
         <td style="color:#52525b;font-size:14px;padding:4px 0;">Daily limit</td>
-        <td style="color:#18181b;font-size:14px;font-weight:600;padding:4px 0;text-align:right;">1,000 classifications</td>
+        <td style="color:#18181b;font-size:14px;font-weight:600;padding:4px 0;text-align:right;">{daily_limit:,} classifications</td>
       </tr>
       <tr>
         <td style="color:#52525b;font-size:14px;padding:4px 0;">Countries</td>
         <td style="color:#18181b;font-size:14px;font-weight:600;padding:4px 0;text-align:right;">All 10</td>
       </tr>
     </table>
+    <p style="color:#71717a;font-size:12px;line-height:1.6;margin:12px 0 0;">
+      Also applies: max {MAX_IPS_PER_KEY} client IPs per key per day,
+      {MAX_REQUESTS_PER_IP_PER_MINUTE} requests per IP per minute,
+      64 KB request body, 50,000 characters per text. Tell us before you run
+      Shield behind an autoscaler or a CI runner pool.
+    </p>
   </div>
 </td></tr>
 
@@ -781,7 +832,10 @@ The API returns one of three levels:
   REVIEW   - Possible personal data; human or policy review is required
   CLEAR    - No configured identifier detected; not a legal clearance
 
-Your plan: Starter (29 EUR/month, 1,000 calls/day, all 10 countries)
+Your plan: {daily_limit:,} classifications/day, all 10 countries
+Limits: max {MAX_IPS_PER_KEY} client IPs per key per day,
+{MAX_REQUESTS_PER_IP_PER_MINUTE} requests per IP per minute, 64 KB request
+body, 50,000 characters per text
 
 Docs: https://shield.promptandbuild.de
 Privacy: https://shield.promptandbuild.de/datenschutz
@@ -801,13 +855,52 @@ Questions: frederik@frederikvonderheyden.de
             srv.login(SMTP_USER, SMTP_PASS)
             srv.send_message(msg)
     except Exception as e:
-        _append_json_log(AUDIT_LOG, {
-            "ts": datetime.now(timezone.utc).isoformat(),
-            "error": "smtp_failed",
-            "recipient_ref": _fingerprint(email),
-            "detail": type(e).__name__,
-        }, retention_days=90)
+        try:
+            _append_json_log(AUDIT_LOG, {
+                "ts": datetime.now(timezone.utc).isoformat(),
+                "error": "smtp_failed",
+                "recipient_ref": _fingerprint(email),
+                "detail": type(e).__name__,
+            }, retention_days=90)
+        except OSError:
+            # The delivery failure below is the more important signal and must
+            # not be masked by a logging error.
+            pass
         raise RuntimeError("API-key delivery failed") from e
+
+
+async def _session_price_id(session: dict) -> str:
+    line_items = (session.get("line_items") or {}).get("data") or []
+    if not line_items:
+        # Stripe only embeds line items when they were expanded, so the price
+        # usually has to be fetched. That call goes to a worker thread: it is
+        # a blocking network roundtrip and would otherwise stall every
+        # concurrent classification on this worker.
+        try:
+            listed = await asyncio.to_thread(
+                stripe.checkout.Session.list_line_items, session.get("id", ""), limit=1
+            )
+            line_items = listed["data"]
+        except Exception as error:
+            _security_log("tier_lookup_failed", {"detail": type(error).__name__})
+            return ""
+    if not line_items:
+        return ""
+    price = line_items[0].get("price") or {}
+    return price.get("id", "")
+
+
+async def _daily_limit_for_session(session: dict) -> int:
+    """Resolve the plan limit for a paid checkout session.
+
+    Without SHIELD_TIER_LIMITS no Stripe lookup happens and every subscription
+    receives the default limit, which is exactly the behaviour before tiers
+    existed. An unknown price also falls back to the default rather than
+    withholding access from a customer who has already paid.
+    """
+    if not TIER_LIMITS:
+        return DEFAULT_DAILY_LIMIT
+    return TIER_LIMITS.get(await _session_price_id(session), DEFAULT_DAILY_LIMIT)
 
 
 @app.post("/v1/stripe-webhook")
@@ -849,12 +942,16 @@ async def stripe_webhook(request: Request):
                     "subscription_ref": _fingerprint(subscription_id),
                 })
             else:
+                daily_limit = await _daily_limit_for_session(session)
                 set_subscription_state(db_conn, subscription_id, "active")
-                api_key = create_key(db_conn, email, customer_id, subscription_id, limit_tag=1000)
-                _sende_key_email(email, api_key)
+                api_key = create_key(
+                    db_conn, email, customer_id, subscription_id, limit_tag=daily_limit
+                )
+                _sende_key_email(email, api_key, daily_limit)
                 _security_log("key_created", {
                     "customer_ref": _fingerprint(email),
                     "subscription_ref": _fingerprint(subscription_id),
+                    "daily_limit": daily_limit,
                 })
 
         elif event_type == "customer.subscription.deleted":
