@@ -617,14 +617,21 @@ def test_tier_limits_are_read_from_configuration():
 
     business = {"id": "cs_tier", "line_items": {"data": [{"price": {"id": "price_business"}}]}}
     unknown = {"id": "cs_tier", "line_items": {"data": [{"price": {"id": "price_unlisted"}}]}}
+    def limit_for(session: dict) -> int:
+        return asyncio.run(server._daily_limit_for_session(session))
+
     original_limits = server.TIER_LIMITS
     try:
         # Without configured tiers no Stripe lookup happens at all.
         server.TIER_LIMITS = {}
-        assert server._daily_limit_for_session(business) == server.DEFAULT_DAILY_LIMIT
+        assert limit_for(business) == server.DEFAULT_DAILY_LIMIT
         server.TIER_LIMITS = {"price_business": 10000}
-        assert server._daily_limit_for_session(business) == 10000
-        assert server._daily_limit_for_session(unknown) == server.DEFAULT_DAILY_LIMIT
+        assert limit_for(business) == 10000
+        assert limit_for(unknown) == server.DEFAULT_DAILY_LIMIT
+        # A session without line items must not reach Stripe in the loop.
+        assert limit_for({"id": "cs_no_items", "line_items": {"data": []}}) == (
+            server.DEFAULT_DAILY_LIMIT
+        )
     finally:
         server.TIER_LIMITS = original_limits
 

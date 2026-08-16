@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Compliance Shield API — PII classification as a service."""
+import asyncio
 import hashlib
 import hmac
 import json
 import os
 import smtplib
 import sys
+import threading
 import time
 import uuid
 from types import SimpleNamespace
@@ -270,15 +272,29 @@ MAX_FAILED_AUTH_PER_IP = 10
 MAX_REQUESTS_PER_IP_PER_MINUTE = 60
 
 LOG_WRITE_FAILURES: dict[str, str] = {}
+# Log writes happen on worker threads, and the health check reads the result
+# while they run, so every access to the map is guarded.
+_LOG_FAILURE_LOCK = threading.Lock()
 
 
 def _note_log_failure(subject: str, error: OSError) -> None:
-    LOG_WRITE_FAILURES[subject] = type(error).__name__
+    with _LOG_FAILURE_LOCK:
+        LOG_WRITE_FAILURES[subject] = type(error).__name__
     print(
         f"log_write_failed subject={subject} error={type(error).__name__}",
         file=sys.stderr,
         flush=True,
     )
+
+
+def _clear_log_failure(subject: str) -> None:
+    with _LOG_FAILURE_LOCK:
+        LOG_WRITE_FAILURES.pop(subject, None)
+
+
+def _log_failure_subjects() -> list[str]:
+    with _LOG_FAILURE_LOCK:
+        return sorted(LOG_WRITE_FAILURES)
 
 
 def _append_json_log(path: str, entry: dict, retention_days: int) -> None:
@@ -304,7 +320,7 @@ def _append_json_log(path: str, entry: dict, retention_days: int) -> None:
     except OSError as error:
         _note_log_failure(path, error)
         raise
-    LOG_WRITE_FAILURES.pop(path, None)
+    _clear_log_failure(path)
 
     try:
         cutoff = now.timestamp() - retention_days * 86400
@@ -317,7 +333,7 @@ def _append_json_log(path: str, entry: dict, retention_days: int) -> None:
         # request the caller is currently serving.
         _note_log_failure(f"{path}#retention", error)
         return
-    LOG_WRITE_FAILURES.pop(f"{path}#retention", None)
+    _clear_log_failure(f"{path}#retention")
 
 
 def _fingerprint(value: str) -> str:
@@ -568,7 +584,7 @@ def _health_result() -> tuple[bool, dict]:
     # A writable directory is not the same as a writable log: a full disk
     # passes os.access and still loses every entry. The recorded failures are
     # what an operator needs to see.
-    log_failures = sorted(LOG_WRITE_FAILURES)
+    log_failures = _log_failure_subjects()
     try:
         test = pruefe("Herr Mustermann, IBAN DE89370400440532013000", [de])
         db_conn.execute("SELECT 1").fetchone()
@@ -853,20 +869,28 @@ Questions: frederik@frederikvonderheyden.de
         raise RuntimeError("API-key delivery failed") from e
 
 
-def _session_price_id(session: dict) -> str:
+async def _session_price_id(session: dict) -> str:
     line_items = (session.get("line_items") or {}).get("data") or []
     if not line_items:
+        # Stripe only embeds line items when they were expanded, so the price
+        # usually has to be fetched. That call goes to a worker thread: it is
+        # a blocking network roundtrip and would otherwise stall every
+        # concurrent classification on this worker.
         try:
-            listed = stripe.checkout.Session.list_line_items(session.get("id", ""), limit=1)
+            listed = await asyncio.to_thread(
+                stripe.checkout.Session.list_line_items, session.get("id", ""), limit=1
+            )
             line_items = listed["data"]
         except Exception as error:
             _security_log("tier_lookup_failed", {"detail": type(error).__name__})
             return ""
+    if not line_items:
+        return ""
     price = line_items[0].get("price") or {}
     return price.get("id", "")
 
 
-def _daily_limit_for_session(session: dict) -> int:
+async def _daily_limit_for_session(session: dict) -> int:
     """Resolve the plan limit for a paid checkout session.
 
     Without SHIELD_TIER_LIMITS no Stripe lookup happens and every subscription
@@ -876,7 +900,7 @@ def _daily_limit_for_session(session: dict) -> int:
     """
     if not TIER_LIMITS:
         return DEFAULT_DAILY_LIMIT
-    return TIER_LIMITS.get(_session_price_id(session), DEFAULT_DAILY_LIMIT)
+    return TIER_LIMITS.get(await _session_price_id(session), DEFAULT_DAILY_LIMIT)
 
 
 @app.post("/v1/stripe-webhook")
@@ -918,7 +942,7 @@ async def stripe_webhook(request: Request):
                     "subscription_ref": _fingerprint(subscription_id),
                 })
             else:
-                daily_limit = _daily_limit_for_session(session)
+                daily_limit = await _daily_limit_for_session(session)
                 set_subscription_state(db_conn, subscription_id, "active")
                 api_key = create_key(
                     db_conn, email, customer_id, subscription_id, limit_tag=daily_limit
