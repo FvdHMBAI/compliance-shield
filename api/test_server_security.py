@@ -539,6 +539,9 @@ def test_classification_is_refused_while_the_audit_trail_cannot_be_written():
     original_audit = server.AUDIT_LOG
     server.AUDIT_LOG = str(blocker / "audit.log")
     try:
+        before = client.get(
+            "/v2/stats", headers=ip_headers("198.51.100.90", key)
+        ).json()["today"]
         refused = client.post(
             "/v2/classify",
             json={"text": "IBAN DE89370400440532013000", "countries": ["de"]},
@@ -546,6 +549,12 @@ def test_classification_is_refused_while_the_audit_trail_cannot_be_written():
         )
         assert refused.status_code == 503, refused.text
         assert "Audit trail" in refused.json()["detail"]
+
+        # A refused classification must not consume part of the daily quota.
+        after = client.get(
+            "/v2/stats", headers=ip_headers("198.51.100.90", key)
+        ).json()["today"]
+        assert after == before, (before, after)
 
         # The directory itself stays writable, so only the recorded failure can
         # tell an operator that classifications are no longer being recorded.

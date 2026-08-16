@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from db import (init_db, get_key, create_key, deactivate_key, reactivate_key,
                 claim_event, complete_event, complete_checkout_event, fail_event,
                 fail_checkout_event,
-                log_key_ip, consume_daily_usage, get_daily_usage,
+                log_key_ip, consume_daily_usage, release_daily_usage, get_daily_usage,
                 record_abuse_event, count_abuse_events, consume_abuse_event,
                 set_subscription_state, get_subscription_state)
 
@@ -484,15 +484,21 @@ def _classify_text(text: str, countries: list[str], customer: dict) -> Classific
 
     categories = ergebnis["detected"] + ergebnis["review"]
 
-    _audit(
-        request_id,
-        customer["key_ref"],
-        ergebnis["level"],
-        categories,
-        ms,
-        len(text.encode("utf-8")),
-        countries,
-    )
+    try:
+        _audit(
+            request_id,
+            customer["key_ref"],
+            ergebnis["level"],
+            categories,
+            ms,
+            len(text.encode("utf-8")),
+            countries,
+        )
+    except HTTPException:
+        # The call was counted before it could be answered. A refused
+        # classification must not cost the customer part of the daily quota.
+        release_daily_usage(db_conn, customer["key_ref"])
+        raise
 
     return ClassificationResponse(
         level=ergebnis["level"],

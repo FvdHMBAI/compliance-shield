@@ -347,6 +347,18 @@ def consume_daily_usage(conn: sqlite3.Connection, key_fingerprint: str) -> int:
         return int(row["calls"])
 
 
+def release_daily_usage(conn: sqlite3.Connection, key_fingerprint: str) -> int:
+    """Give back a call that was counted but never answered."""
+    tag = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    with _DB_LOCK, conn:
+        row = conn.execute(
+            "UPDATE usage_daily SET calls = MAX(calls - 1, 0) "
+            "WHERE key_fingerprint = ? AND tag = ? RETURNING calls",
+            (key_fingerprint, tag),
+        ).fetchone()
+        return int(row["calls"]) if row else 0
+
+
 def get_daily_usage(conn: sqlite3.Connection, key_fingerprint: str) -> int:
     tag = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     with _DB_LOCK:
