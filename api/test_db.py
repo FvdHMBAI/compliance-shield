@@ -5,7 +5,8 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(__file__))
 from db import (init_db, get_key, create_key, deactivate_key,
-                consume_daily_usage, USAGE_RETENTION_DAYS)
+                consume_daily_usage, release_daily_usage, get_daily_usage,
+                USAGE_RETENTION_DAYS)
 
 
 def test_init_seeds():
@@ -105,10 +106,31 @@ def test_usage_counters_expire():
         os.unlink(path)
 
 
+def test_released_call_returns_to_the_day_it_was_counted():
+    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
+        path = f.name
+    try:
+        conn = init_db(path)
+        calls, tag = consume_daily_usage(conn, "fingerprint")
+        assert calls == 1
+        assert release_daily_usage(conn, "fingerprint", tag) == 0
+        assert get_daily_usage(conn, "fingerprint") == 0
+
+        # A refund aimed at a different day must leave today's counter alone,
+        # which is what a request straddling midnight UTC would otherwise do.
+        consume_daily_usage(conn, "fingerprint")
+        release_daily_usage(conn, "fingerprint", "1999-01-01")
+        assert get_daily_usage(conn, "fingerprint") == 1
+        conn.close()
+    finally:
+        os.unlink(path)
+
+
 if __name__ == "__main__":
     test_init_seeds()
     test_create_and_get()
     test_deactivate()
     test_unknown_key()
     test_usage_counters_expire()
+    test_released_call_returns_to_the_day_it_was_counted()
     print("All database tests passed.")

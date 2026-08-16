@@ -334,7 +334,8 @@ def log_key_ip(conn: sqlite3.Connection, key_fingerprint: str, ip_fingerprint: s
         return row["cnt"] if row else 1
 
 
-def consume_daily_usage(conn: sqlite3.Connection, key_fingerprint: str) -> int:
+def consume_daily_usage(conn: sqlite3.Connection, key_fingerprint: str) -> tuple[int, str]:
+    """Count one call and return the new total together with the day it landed on."""
     tag = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     with _DB_LOCK, conn:
         row = conn.execute(
@@ -343,13 +344,21 @@ def consume_daily_usage(conn: sqlite3.Connection, key_fingerprint: str) -> int:
             "RETURNING calls",
             (key_fingerprint, tag),
         ).fetchone()
-        conn.execute("DELETE FROM usage_daily WHERE tag < ?", (_usage_cutoff(),))
-        return int(row["calls"])
+        calls = int(row["calls"])
+        if calls == 1:
+            # There is no index on tag alone, so the sweep scans the table.
+            # Running it on the first call of a key's day keeps it out of the
+            # hot path while still bounding the table on any live instance.
+            conn.execute("DELETE FROM usage_daily WHERE tag < ?", (_usage_cutoff(),))
+        return calls, tag
 
 
-def release_daily_usage(conn: sqlite3.Connection, key_fingerprint: str) -> int:
-    """Give back a call that was counted but never answered."""
-    tag = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+def release_daily_usage(conn: sqlite3.Connection, key_fingerprint: str, tag: str) -> int:
+    """Give back a call that was counted but never answered.
+
+    The caller passes the day the call was counted on, because a request that
+    straddles midnight UTC would otherwise refund a row that does not exist.
+    """
     with _DB_LOCK, conn:
         row = conn.execute(
             "UPDATE usage_daily SET calls = MAX(calls - 1, 0) "

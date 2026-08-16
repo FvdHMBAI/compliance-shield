@@ -453,7 +453,7 @@ def _pruefe_key(auth: str | None, ip: str = "unknown", consume: bool = True) -> 
             f"API key used from too many locations ({unique_ips} IPs today, max {MAX_IPS_PER_KEY}). "
             "Contact frederik@frederikvonderheyden.de if this is legitimate use.")
     if consume:
-        calls = consume_daily_usage(db_conn, key_ref)
+        calls, kunde["usage_tag"] = consume_daily_usage(db_conn, key_ref)
         if calls > kunde["limit"]:
             raise HTTPException(429, f"Daily limit reached ({kunde['limit']} classifications)")
     return kunde
@@ -513,7 +513,7 @@ def _classify_text(text: str, countries: list[str], customer: dict) -> Classific
     except HTTPException:
         # The call was counted before it could be answered. A refused
         # classification must not cost the customer part of the daily quota.
-        release_daily_usage(db_conn, customer["key_ref"])
+        release_daily_usage(db_conn, customer["key_ref"], customer["usage_tag"])
         raise
 
     return ClassificationResponse(
